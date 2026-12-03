@@ -9,10 +9,11 @@
 // Exposes: window.loadSheetData() → Promise<{ source, data }>
 //   data.materials    [{ name, functions: [..], detailList }]
 //   data.functions    ['Front', 'Back', …]  (column order from the sheet)
+//   data.imageLabels  ['Exterior', 'Cover', 'Interior', …]  (location_labels tab, optional: image-label suggestions)
 //   data.bindingTypes [{ name, standard, folded, variable }]  (x columns → true/false)
-//   data.features     [{ name, type }]
-//   data.detailLists  { bookcloth: ['Majilite Attache Copper (50)', …] }  (search names)
-//   data.customerNames { bookcloth: { 'Majilite Attache Copper (50)': 'Majilite (50)' } }
+//   data.features     [{ name, type }]  (type: Decoration | Other)
+//   data.detailLists  { Bookcloth: ['Majilite Attache Copper (#50)', …] }  (search names)
+//   data.customerNames { Bookcloth: { 'Majilite Attache Copper (#50)': 'Majilite (#50)' } }
 //   data.sizes        [{ w, h, folded, flatW, flatH }]
 //   data.settings     { inchMarks: true|false }  (the "inch marks?" checkbox on the Sizes tab)
 
@@ -100,14 +101,17 @@
 
   async function loadFrom(useSheet) {
     const t = cfg.TABS;
-    const [matRows, bindRows, featRows, sizeRows] = await Promise.all([
+    const [matRows, locationRows, bindRows, featRows, sizeRows] = await Promise.all([
       fetchTab(t.materials, useSheet),
+      // optional: older copies of the sheet don't have this tab
+      fetchTab(t.locationLabels, useSheet).catch(() => null),
       fetchTab(t.bindingTypes, useSheet),
       fetchTab(t.features, useSheet),
       fetchTab(t.sizes, useSheet),
     ]);
 
-    // Every column between "Material" and "Detail List" is a function.
+    // Every column except "Material" and "Detail List" is a function
+    // (read by header name, so the column order doesn't matter).
     const functions = matRows[0].filter(h => h && h !== MATERIAL_COL && h !== DETAIL_COL);
 
     const materials = toRecords(matRows).map(r => ({
@@ -134,16 +138,22 @@
       });
     });
 
+    // functions_labels: first column = function, other headers = image labels,
+    // "x" = that function goes on that image.
+    // location_labels (optional): the image-label suggestions (Cover, Interior…)
+    const imageLabels = locationRows ? toRecords(locationRows).map(r => r.Label).filter(Boolean) : [];
+
     return {
       materials,
       functions,
+      imageLabels,
       bindingTypes: toRecords(bindRows).map(r => ({
         name: r['Binding Type'],
         standard: isX(r.standard),   // suggest flat (non-folded) sizes
         folded: isX(r.folded),       // suggest folded sizes
         variable: isX(r.variable),   // suggest "Variable" for insert count
       })),
-      features: toRecords(featRows).map(r => ({ name: r.Feature, type: r.Type || 'Feature' })),
+      features: toRecords(featRows).map(r => ({ name: r.Feature, type: r.Type || 'Other' })),
       detailLists,
       customerNames,
       sizes: readSizes(sizeRows),

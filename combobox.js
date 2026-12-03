@@ -46,6 +46,9 @@
       const input = el.querySelector('.combobox__input');
       const list = el.querySelector('.combobox__listbox');
       list.id = 'cb-list-' + (++uid);
+      // Chrome makes scrolling boxes Tab stops; keep the list out of the Tab
+      // order so Tab goes to the next field, not into the (closing) list
+      list.tabIndex = -1;
       input.setAttribute('aria-controls', list.id);
     },
 
@@ -70,11 +73,14 @@
 
     // Compare loosely: ignore spaces, inch marks and × vs x ("8.5x11" finds "8.5 x 11")
     const key = Combobox.matchKey(q);
-    const hits = all.filter(o => Combobox.matchKey(o.value).includes(key));
-    // Ungrouped lists: "starts with" matches first
+    // ...and word by word, in any order ("black finesse" finds "Majilite Finesse Black")
+    const words = q.split(/\s+/).map(Combobox.matchKey).filter(Boolean);
+    const phrase = o => Combobox.matchKey(o.value).includes(key);
+    const hits = all.filter(o => phrase(o) || words.every(w => Combobox.matchKey(o.value).includes(w)));
+    // Ungrouped lists: "starts with" first, then the typed order, then any order
     if (!all.some(o => o.group)) {
-      hits.sort((a, b) =>
-        Combobox.matchKey(b.value).startsWith(key) - Combobox.matchKey(a.value).startsWith(key));
+      const rank = o => Combobox.matchKey(o.value).startsWith(key) ? 0 : phrase(o) ? 1 : 2;
+      hits.sort((a, b) => rank(a) - rank(b));
     }
     return { q, list: hits };
   }
@@ -89,8 +95,17 @@
       listbox.appendChild(tpl('tpl-combobox-empty').cloneNode(true));
     }
 
+    // Ungrouped: the first MAX_RESULTS. Grouped: up to MAX_RESULTS per group,
+    // so a big group (e.g. Bookcloth) can't push the others off the list.
+    const perGroup = {};
+    const shown = list.filter(opt => {
+      const g = opt.group || '';
+      perGroup[g] = (perGroup[g] || 0) + 1;
+      return perGroup[g] <= MAX_RESULTS;
+    });
+
     let group = null;
-    list.slice(0, MAX_RESULTS).forEach((opt, i) => {
+    shown.forEach((opt, i) => {
       if (opt.group && opt.group !== group) {
         group = opt.group;
         const g = tpl('tpl-combobox-group').cloneNode(true);
@@ -106,22 +121,39 @@
       el._options.push(li);
     });
 
-    if (list.length > MAX_RESULTS) {
+    if (shown.length < list.length) {
       listbox.appendChild(tpl('tpl-combobox-more').cloneNode(true));
     }
 
     setActive(el, -1);
   }
 
-  // Wrap the matched part of the text in <mark>.
+  // Wrap the matched parts of the text in <mark>: the typed text as a whole
+  // if it's there, otherwise each typed word.
   function highlight(li, text, q) {
     li.textContent = '';
-    const at = q ? text.toLowerCase().indexOf(q) : -1;
-    if (at < 0) { li.textContent = text; return; }
-    const mark = document.createElement('mark');
-    mark.className = 'combobox__match';
-    mark.textContent = text.slice(at, at + q.length);
-    li.append(text.slice(0, at), mark, text.slice(at + q.length));
+    const lower = text.toLowerCase();
+    let ranges = [];
+    const whole = q ? lower.indexOf(q) : -1;
+    if (whole >= 0) ranges = [[whole, whole + q.length]];
+    else if (q) {
+      q.split(/\s+/).filter(Boolean).forEach(word => {
+        const at = lower.indexOf(word);
+        if (at >= 0) ranges.push([at, at + word.length]);
+      });
+      ranges.sort((a, b) => a[0] - b[0]);
+      ranges = ranges.filter((r, i) => i === 0 || r[0] >= ranges[i - 1][1]);   // drop overlaps
+    }
+    let pos = 0;
+    ranges.forEach(([start, end]) => {
+      li.append(text.slice(pos, start));
+      const mark = document.createElement('mark');
+      mark.className = 'combobox__match';
+      mark.textContent = text.slice(start, end);
+      li.append(mark);
+      pos = end;
+    });
+    li.append(text.slice(pos));
   }
 
 

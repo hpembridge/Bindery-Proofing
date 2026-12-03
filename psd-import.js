@@ -6,9 +6,9 @@
 // PSDs: only the flattened preview Photoshop stores in the file is read
 // (layers are skipped), so even large files are quick. Checks:
 //   • No flattened preview (saved without Maximize Compatibility) → refused
-//   • CMYK, Lab, Duotone, Multichannel → refused (read straight from the PSD
-//     header; the browser can't show these colors accurately, and ag-psd
-//     can't open them anyway)
+//   • CMYK → let through: ag-psd converts it to RGB itself (a simple formula,
+//     no color profile; vendor file patched to allow it). Lab, Duotone,
+//     Multichannel → ag-psd refuses them, and its message is passed on
 //   • 16/32-bit → shown, with a warning
 // Physical size comes from the file's resolution, so images keep their
 // real proportions to each other.
@@ -34,17 +34,11 @@
     return { bitsPerChannel: v.getUint16(22), colorMode: v.getUint16(24) };
   }
 
-  const ALLOWED_MODES = ['RGB', 'Grayscale', 'Indexed', 'Bitmap'];
-
   async function importPsd(file) {
     const buffer = await file.arrayBuffer();
     const header = readHeader(buffer);
     if (!header) throw new Error(file.name + ' isn’t a valid PSD file.');
     const headerMode = COLOR_MODES[header.colorMode] || 'Unknown';
-    if (ALLOWED_MODES.indexOf(headerMode) === -1) {
-      throw new Error(file.name + ' is a ' + headerMode + ' file. Browsers can’t show ' + headerMode +
-        ' colors accurately, so it wasn’t added. Save an RGB copy (Image › Mode › RGB Color) or export a PNG.');
-    }
 
     let psd;
     try {

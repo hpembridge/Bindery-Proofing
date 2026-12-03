@@ -15,9 +15,10 @@ window.SHEET_CONFIG = {
   // Tab names in the sheet (and matching data/<name>.csv snapshots).
   TABS: {
     materials: 'materials',
+    locationLabels: 'location_labels',     // image label suggestions (optional tab)
     bindingTypes: 'binding_types',
     features: 'features',
-    sizes: 'Sizes',
+    sizes: 'sizes',
   },
   // Detail lists (e.g. bookcloth) are loaded from whatever tab name appears
   // in the materials tab's "Detail List" column — no config needed here.
