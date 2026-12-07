@@ -30,7 +30,7 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 - **Running header:** the job info prints in one line across the top of every page, plus "Option N" on the right when there's more than one option.
 - **Footer:** fills in live. One box per image (location) that has specs, with the image's label above it (EXTERIOR, INTERIOR…) and Material, Inserts, Decoration and Other columns inside, split by thin rules (empty columns and boxes are left out). Boxes sit side by side and wrap to a new row when there's no room. **Light footer / Dark footer** in the top bar switches between the two styles.
 - **Edit option** (or hover the footer and click **Edit**) opens that option's specs in a drawer on the right, so the page stays in view. Each image gets its own set of specs there. See [The option editor](#the-option-editor).
-- **Save PDF** (at the end of the job details): saves every option as one multi-page PDF, one page per option (17 × 11 or 11 × 17) in Pages-panel order, with no margins. It uses the print dialog like the MCS does: choose **Save as PDF**. The file name is filled in as `<job number> Proof`.
+- **Save PDF** (at the end of the job details): saves every option as one multi-page PDF, one page per option (17 × 11 or 11 × 17) in Pages-panel order, with no margins. It uses the print dialog like the MCS does: choose **Save as PDF**. The file name is filled in as `<job number> Proof`. To keep the PDF small enough to email (under 20 MB), the art in the PDF is a JPEG resampled to 200 ppi at its printed size (`print-images.js`; `PRINT_PPI` and `JPEG_QUALITY` are at the top). Only the pixels change, so the printed size and "Shown at X%" stay exact. The art on screen is left at full resolution.
 
 ### Image files
 

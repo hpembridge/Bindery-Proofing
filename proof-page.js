@@ -417,6 +417,11 @@
     resetBaselines();   // the saved dates are the new "last seen"
     printPages.replaceChildren(...pages);
 
+    // Swap the full-size art for print-sized JPEGs (print-images.js) to keep the PDF small
+    const preparing = notice('info', 'Preparing images…');
+    try { await window.PrintImages.prepare(printPages); }
+    finally { preparing.remove(); }
+
     // Make sure every image is ready before the dialog opens
     await Promise.all([...printPages.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
 
