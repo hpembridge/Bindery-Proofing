@@ -27,6 +27,12 @@
         <button type="button" class="segmented__btn" data-footer-theme="dark" aria-pressed="false">Dark footer</button>
       </div>
 
+      <!-- MockupPolish: cast shadow + sheen on the art, or flat (the default). Remembered in this browser. -->
+      <div class="segmented job-bar__polish" role="group" aria-label="Mockup polish">
+        <button type="button" class="segmented__btn" data-polish="on" aria-pressed="false">Polished</button>
+        <button type="button" class="segmented__btn" data-polish="off" aria-pressed="true">Flat</button>
+      </div>
+
       <!-- Designer stays up here: it's about who's making the proof, not the job -->
       <div class="job-bar__designer">
         <label class="visually-hidden" for="designer">Designer</label>
@@ -134,7 +140,7 @@
         <div class="canvas__sizer" id="canvas-sizer">
 
           <!-- ──── ProofPage (17 x 11 in — this is the PDF) ──── -->
-          <article class="proof-page" id="proof-page" data-footer-theme="light">
+          <article class="proof-page" id="proof-page" data-footer-theme="light" data-polish="off">
 
             <!-- ProofHeader: running header, no labels.
                  Left: "Mgmt Group / Property Name"   Right: "Job # Job Name" + [Option N] chip -->
@@ -520,7 +526,12 @@
         <div class="proof-image__extra-labels" data-extra-labels></div>
       </figcaption>
       <div class="proof-image__frame">
+        <!-- Polish: a cast shadow to the lower left, and a light-to-dark sheen over the art
+             (masked to the art's shape via --img-src, set by proof-page.js). In the PDF the
+             sheen is painted into the image instead (print-images.js). -->
+        <span class="proof-image__shadow" aria-hidden="true"></span>
         <img class="proof-image__img" alt="" />
+        <span class="proof-image__sheen" aria-hidden="true"></span>
         <span class="proof-image__controls">
           <button type="button" class="proof-image__control proof-image__control--text" data-action="image-add-label"
             title="Add a label for another part of this image (its own specs and footer box)">Add label</button>

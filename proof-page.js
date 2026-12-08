@@ -235,6 +235,7 @@
       renderExtras(fig, image);
       const img = fig.querySelector('.proof-image__img');
       img.src = image.url;
+      fig.style.setProperty('--img-src', 'url("' + image.url + '")');   // dynamic value: masks the sheen to the art
       img.alt = image.label;
       if (image.warnings.length) {
         const badge = fig.querySelector('.proof-image__warning');
@@ -929,6 +930,24 @@
     if (!btn) return;
     selected.dataset.orientation = btn.dataset.orientation;
     render();   // applyOrientation → fitStage; then the images refit
+  });
+
+  // Mockup polish (shadow + sheen): a setting for this browser, not part of
+  // the proof. The page copies in the PDF carry data-polish too, so
+  // print-images.js paints the sheen only when it's on.
+  const POLISH_KEY = 'bp_mockup_polish';
+  function setPolish(value) {
+    page.dataset.polish = value;
+    form.querySelectorAll('.segmented__btn[data-polish]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.polish === value)));
+  }
+  // Flat unless this browser chose Polished
+  try { setPolish(localStorage.getItem(POLISH_KEY) === 'on' ? 'on' : 'off'); } catch (err) { /* storage unavailable: flat */ }
+  form.addEventListener('click', e => {
+    const btn = e.target.closest('.segmented__btn[data-polish]');
+    if (!btn) return;
+    setPolish(btn.dataset.polish);
+    try { localStorage.setItem(POLISH_KEY, btn.dataset.polish); } catch (err) { /* not saved */ }
   });
 
   // Designer: remembered in this browser and filled in automatically, like

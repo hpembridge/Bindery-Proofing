@@ -1374,9 +1374,56 @@ body {
 }
 
 .proof-image__img {
+  position: relative;
+  z-index: 1;   /* above every image's shadow */
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ── ProofImage: polish (off with data-polish="off" on the page) ──
+   Cast shadow: a soft wedge on the "floor" to the lower left, sized from the
+   image's height. It starts --shadow-tuck inside the image, under it, so the
+   blurred edge is hidden (no light halo along the art's edge). Only the part
+   outside shows, so the printed size and "Shown at X%" are unchanged. */
+.proof-image__shadow {
+  --shadow-tuck: calc(var(--img-h) * 0.06);
+  position: absolute;
+  z-index: 0;
+  right: calc(100% - var(--shadow-tuck));
+  bottom: 0;
+  width: calc(var(--img-h) * 0.45 + var(--shadow-tuck));
+  height: calc(var(--img-h) * 0.18);
+  filter: blur(calc(var(--img-h) * 0.012));
+  pointer-events: none;
+}
+
+.proof-image__shadow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to left, rgb(0 0 0 / 0.38) var(--shadow-tuck), rgb(0 0 0 / 0.12) 50%, rgb(0 0 0 / 0));
+  /* full height from the image's edge (and under it), tapering away */
+  clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - var(--shadow-tuck)) 100%);
+}
+
+.proof-page[data-polish="off"] .proof-image__shadow,
+.proof-page[data-polish="off"] .proof-image__sheen { display: none; }
+
+/* Sheen: lighter at the top, darker at the bottom, only where the art is.
+   Keep these stops in step with SHEEN_STOPS in print-images.js. */
+.proof-image__sheen {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(to bottom,
+    rgb(255 255 255 / 0.14) 0%,
+    rgb(255 255 255 / 0) 40%,
+    rgb(0 0 0 / 0) 55%,
+    rgb(0 0 0 / 0.14) 100%);
+  mask-image: var(--img-src);
+  mask-size: 100% 100%;
+  pointer-events: none;
 }
 
 .proof-image__scale {
@@ -1392,6 +1439,7 @@ body {
 /* Screen-only controls over the image */
 .proof-image__controls {
   position: absolute;
+  z-index: 2;
   top: 8pt;
   right: 8pt;
   display: flex;
@@ -1426,6 +1474,7 @@ body {
 
 .proof-image__warning {
   position: absolute;
+  z-index: 2;
   left: 8pt;
   top: 8pt;
   padding: 3pt 8pt;
@@ -1640,6 +1689,7 @@ body {
   .print-pages .proof-page__empty,
   .print-pages .proof-image__controls,
   .print-pages .proof-image__extra-label-control,
+  .print-pages .proof-image__sheen,
   .print-pages .proof-image__warning,
   .print-pages .proof-footer__edit { display: none !important; }
 }

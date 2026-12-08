@@ -18,7 +18,7 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 ## Using it
 
 - **Job details (above the canvas):** Job Number, Management Group, Property Name and Job Name. They apply to every page and print in the running header. **Link folder** starts the row and **Save PDF** ends it.
-- **Top bar:** Light footer / Dark footer, Designer (remembered in this browser) and Settings.
+- **Top bar:** Light footer / Dark footer, Polished / Flat (the shadow and sheen on the art; Flat by default, remembered in this browser, and the PDF follows it), Designer (remembered in this browser) and Settings.
 - **Pages (left):** one page per option. Click a page to show it. Use **+** to add a page, the hover buttons to duplicate or delete it, and the grip to drag pages into a new order. Options are renumbered to match.
 - **Canvas (middle):** the selected page, scaled to fit the window.
   - **17 × 11 / 11 × 17** (canvas toolbar) sets that option's page to landscape or portrait. Each option has its own, so one PDF can mix both (11 × 17 suits tall, skinny menus with a short footer).
@@ -26,6 +26,7 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
   - All images on a page are scaled by the same amount, so they keep their real proportions. Each one is labeled "Shown at X%".
   - The % is a tidy number at or below the largest that fits above the footer (never above 100%): 25, 50 or 75% when that's within 10 points of the fit, otherwise rounded down to a multiple of 10. For example, if 58% fits it uses 50%; if 68% fits it uses 60%.
   - Click an image's label (Cover, Interior…) to rename it: type, or pick from the suggestions (the `location_labels` tab). It defaults to the file name.
+  - Each image gets a little polish: a soft cast shadow falling to its lower left, and a sheen over the art (a touch lighter at the top, darker at the bottom; only where the art is, so transparent corners stay clean). Turn both off with **Flat** in the top bar. The shadow starts a little way under the image, so its blurred edge is hidden (no light halo), and only the part outside shows, so the printed size and "Shown at X%" don't change. Shadow: `.proof-image__shadow`; sheen: `.proof-image__sheen`, with the same gradient stops as `SHEEN_STOPS` in `print-images.js`, which paints the sheen into the PDF's copy of the art.
   - Hover an image to drag it into a new order or remove it.
   - **Add label** (hover an image) adds another label to the same image, for files that hold more than one part (Exterior and Interior side by side). It works like another image: it gets its own location form in the drawer and its own footer box. Drag its grip left or right to place it over its part of the art (or focus the grip and use the arrow keys: 1% a step, Shift for 10%). Its ✕ removes the label and its specs. Labels are kept inside the image's width, and their forms and footer boxes follow them left to right. The labels, and where they sit, are saved in the PDF and come back when the image does.
 - **Running header:** the job info prints in one line across the top of every page, plus "Option N" on the right when there's more than one option.
