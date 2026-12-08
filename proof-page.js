@@ -366,7 +366,8 @@
   // ══ Footer ═══════════════════════════════════════════════════════
 
   // A list of footer items. Plain strings, or { heading, items } groups
-  // (Inserts: "Menu Cord holds:" with one line per size under it).
+  // (Inserts: "Menu Cord holds:" with one line per size under it; a single
+  // size comes back as one plain line).
   function fillList(ul, entries) {
     const lis = [];
     let lines = 0;

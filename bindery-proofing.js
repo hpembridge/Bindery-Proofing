@@ -255,7 +255,25 @@
       });
       ensureTrailingRow(tbody);
     });
+    syncSections(loc);
     renderLocationHeader(loc);
+  }
+
+  // Inserts, Decoration and Other start hidden behind "Add …" buttons. A
+  // section with rows (reloaded or duplicated) shows; once shown it stays.
+  function syncSections(loc) {
+    loc.querySelectorAll('[data-optional-section]').forEach(section => {
+      if (rowsOf(section.querySelector('tbody')).some(r => !isBlank(r))) section.hidden = false;
+      loc.querySelector('[data-action="section-show"][data-section="' + section.dataset.optionalSection + '"]').hidden = !section.hidden;
+    });
+  }
+
+  function showSection(btn) {
+    const loc = btn.closest('[data-location]');
+    loc.querySelector('[data-optional-section="' + btn.dataset.section + '"]').hidden = false;
+    syncSections(loc);
+    const first = loc.querySelector('[data-rows="' + btn.dataset.section + '"] input');
+    if (first) first.focus();
   }
 
   function prepareCard(card) {
@@ -389,6 +407,8 @@
   form.addEventListener('click', e => {
     const btn = e.target.closest('[data-action="location-remove"]');
     if (btn) removeLocation(btn.closest('[data-location]'));
+    const add = e.target.closest('[data-action="section-show"]');
+    if (add) showSection(add);
   });
 
   // Typing in a row: it's no longer blank → a new empty row below
@@ -470,6 +490,12 @@
     return (count ? count + ' ' : '') + size + ' inserts';
   }
 
+  // After "Corners hold": "(2) 4.25 x 11", "Multiple 4.25 x 11", "4.25 x 11"
+  function singleInsertText(count, size) {
+    if (isNumber(count)) return '(' + count + ') ' + size;
+    return (count ? count + ' ' : '') + size;
+  }
+
   // Note: a number → "Deboss x2" (x1 is left off); anything else → "Deboss (logo on front)"
   function featureText(name, note) {
     if (!note) return name;
@@ -498,7 +524,8 @@
       box.material.push(fn ? fn + ': ' + shown : shown);
     });
 
-    // Inserts, grouped by binding type: "Menu Cord holds:" + one line per size
+    // Inserts, grouped by binding type: "Menu Cord holds:" + one line per size.
+    // One size → one line: "Corners hold (2) 4.25 x 11"
     const groups = [];
     filled('insert').forEach(row => {
       const size = valueOf(row, '.insert-row__size input');
@@ -510,9 +537,14 @@
         group = { binding, heading: binding ? binding + (/s$/i.test(binding) ? ' hold:' : ' holds:') : '', items: [] };
         groups.push(group);
       }
-      if (size) group.items.push(insertText(count, size));
+      if (size) group.items.push({ count, size });
     });
-    box.inserts = groups.map(({ heading, items }) => items.length ? { heading, items } : heading.replace(/:$/, ''));
+    box.inserts = groups.map(({ heading, items }) => {
+      const title = heading.replace(/:$/, '');
+      if (!items.length) return title;
+      if (items.length === 1 && title) return title + ' ' + singleInsertText(items[0].count, items[0].size);
+      return { heading, items: items.map(i => insertText(i.count, i.size)) };
+    });
 
     ['decoration', 'other'].forEach(type => {
       filled(type).forEach(row => {

@@ -56,6 +56,7 @@ PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kep
 
 One **location form** per image on the page, in the same order as the images, titled with the image's label (Cover, Interior…). Each has its own four tables and its own box in the footer. So with two images you fill in Material, Inserts, Decoration and Other twice, once for each.
 
+- Only **Material** shows at first. **Add inserts**, **Add decoration** and **Add other** at the bottom of each form open those tables (the button goes away once its table is open). A table that has rows opens on its own, for example in a reloaded or duplicated option.
 - An image with extra labels (see **Add label** above) has one form per label, in left-to-right order.
 - With no images, there's one form titled **Specs** (its footer box has no label). The first image added takes it over, so specs typed before the art arrives are kept.
 - Renaming an image renames its form and footer box. Dragging images reorders the forms and boxes.
@@ -66,7 +67,7 @@ Each table always has one empty row at the bottom: start typing in it and a new 
 | Table | Columns | Prints as |
 |---|---|---|
 | **Material** | Name, Function | "Full Wrap: Majilite (#50)", "Front: Wood". Name suggests every material (Wood, Leather, Bookcloth…) and every Bookcloth and Rockboard entry, in one list grouped by heading: Bookcloth, then Rockboard, then the generic materials (each group shows up to 50 matches, so the generic ones are never pushed off). Whatever you pick decides the Function suggestions (that material's functions), and a Bookcloth/Rockboard entry prints its Customer Facing Name. You search by the entry's Name. A name on no list prints as typed and suggests every function. |
-| **Inserts** | Binding Type, Size, Count | "Menu Cord holds:" with a line per size under it: "(1) 8.5 x 11 insert", "(2) 8.5 x 11 inserts", "Multiple 8.5 x 11 inserts" (or just "8.5 x 11 inserts" with no count). Binding Type narrows the Size suggestions; sizes are checked and formatted when you leave the field. Count suggests **Multiple** when the binding type has an `x` in the `variable` column. |
+| **Inserts** | Binding Type, Size, Count | One size: a single line, "Corners hold (2) 4.25 x 11". More than one size: "Menu Cord holds:" with a line per size under it: "(1) 8.5 x 11 insert", "(2) 8.5 x 11 inserts", "Multiple 8.5 x 11 inserts" (or just "8.5 x 11 inserts" with no count). Binding Type narrows the Size suggestions; sizes are checked and formatted when you leave the field. Count suggests **Multiple** when the binding type has an `x` in the `variable` column. |
 | **Decoration** | Name, Note | "Deboss". A Note that's a number prints as "Deboss x2" (1 is left off); any other note prints in parentheses: "Deboss (logo on front)". |
 | **Other** | Name, Note | Same as Decoration. |
 

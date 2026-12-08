@@ -235,8 +235,11 @@
                 </table>
               </section>
 
+              <!-- Inserts, Decoration and Other start hidden behind the Add buttons below;
+                   a section shows once its button is clicked or it has rows (reloaded proof) -->
+
               <!-- InsertsTable: Binding Type | Size | Count -->
-              <section class="spec-table" aria-label="Inserts">
+              <section class="spec-table" aria-label="Inserts" data-optional-section="insert" hidden>
                 <h4 class="spec-table__title">Inserts</h4>
                 <table class="spec-table__grid">
                   <thead>
@@ -252,7 +255,7 @@
               </section>
 
               <!-- DecorationTable: Name | Note -->
-              <section class="spec-table" aria-label="Decoration">
+              <section class="spec-table" aria-label="Decoration" data-optional-section="decoration" hidden>
                 <h4 class="spec-table__title">Decoration</h4>
                 <table class="spec-table__grid">
                   <thead>
@@ -267,7 +270,7 @@
               </section>
 
               <!-- OtherTable: Name | Note -->
-              <section class="spec-table" aria-label="Other">
+              <section class="spec-table" aria-label="Other" data-optional-section="other" hidden>
                 <h4 class="spec-table__title">Other</h4>
                 <table class="spec-table__grid">
                   <thead>
@@ -280,6 +283,13 @@
                   <tbody data-rows="other" data-sortable></tbody>
                 </table>
               </section>
+
+              <!-- SectionButtons: each shows its section and hides itself -->
+              <div class="location-form__add-sections">
+                <button type="button" class="button-secondary" data-action="section-show" data-section="insert">Add inserts</button>
+                <button type="button" class="button-secondary" data-action="section-show" data-section="decoration">Add decoration</button>
+                <button type="button" class="button-secondary" data-action="section-show" data-section="other">Add other</button>
+              </div>
             </div>
           </section>
           <!-- ──── /LocationForm ──── -->
@@ -635,8 +645,11 @@
           </table>
         </section>
 
+        <!-- Inserts, Decoration and Other start hidden behind the Add buttons below;
+             a section shows once its button is clicked or it has rows (reloaded proof) -->
+
         <!-- InsertsTable: Binding Type | Size | Count -->
-        <section class="spec-table" aria-label="Inserts">
+        <section class="spec-table" aria-label="Inserts" data-optional-section="insert" hidden>
           <h4 class="spec-table__title">Inserts</h4>
           <table class="spec-table__grid">
             <thead>
@@ -652,7 +665,7 @@
         </section>
 
         <!-- DecorationTable: Name | Note -->
-        <section class="spec-table" aria-label="Decoration">
+        <section class="spec-table" aria-label="Decoration" data-optional-section="decoration" hidden>
           <h4 class="spec-table__title">Decoration</h4>
           <table class="spec-table__grid">
             <thead>
@@ -667,7 +680,7 @@
         </section>
 
         <!-- OtherTable: Name | Note -->
-        <section class="spec-table" aria-label="Other">
+        <section class="spec-table" aria-label="Other" data-optional-section="other" hidden>
           <h4 class="spec-table__title">Other</h4>
           <table class="spec-table__grid">
             <thead>
@@ -680,6 +693,13 @@
             <tbody data-rows="other" data-sortable></tbody>
           </table>
         </section>
+
+        <!-- SectionButtons: each shows its section and hides itself -->
+        <div class="location-form__add-sections">
+          <button type="button" class="button-secondary" data-action="section-show" data-section="insert">Add inserts</button>
+          <button type="button" class="button-secondary" data-action="section-show" data-section="decoration">Add decoration</button>
+          <button type="button" class="button-secondary" data-action="section-show" data-section="other">Add other</button>
+        </div>
       </div>
     </section>
     <!-- ──── /LocationForm ──── -->
