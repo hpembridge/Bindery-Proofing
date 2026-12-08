@@ -299,7 +299,8 @@
 
   // Bring an option's location forms in line with its images (proof-page.js
   // calls this whenever images are added, removed, renamed or reordered).
-  //   images: [{ id, label, file }] in page order
+  //   images: [{ id, label, file }] in page order. An image with extra labels
+  //   comes in once per label (same file, ids like "4" and "4-1").
   function syncLocations(card, images) {
     const ids = images.map(i => String(i.id));
     const byImage = id => locationsOf(card).find(l => l.dataset.imageId === id);
@@ -311,10 +312,13 @@
       const id = String(image.id);
       let loc = byImage(id);
       if (!loc) {
-        // A reloaded form with this file name, else the unlabeled form, else a new one
+        // A reloaded form with this file name (and label, since one file can
+        // have several), else the unlabeled form, else a new one
         const free = locationsOf(card).filter(l => !l.dataset.imageId);
         const file = (image.file || '').toLowerCase();
-        loc = (file && free.find(l => (l.dataset.file || '').toLowerCase() === file)) ||
+        const sameFile = l => (l.dataset.file || '').toLowerCase() === file;
+        loc = (file && free.find(l => sameFile(l) && l.dataset.label === image.label)) ||
+          (file && free.find(sameFile)) ||
           free.find(l => !l.dataset.file) ||
           newLocation(card);
         loc.dataset.imageId = id;

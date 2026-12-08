@@ -1304,6 +1304,60 @@ body {
 
 .proof-image__label-text { display: none; }   /* print only */
 
+/* ── ProofImage: extra labels ──
+   More labels on the same image, each its own location. The layer covers the
+   label row; each label sits at --label-x across it (set by proof-page.js). */
+.proof-image__label { position: relative; }
+
+.proof-image__extra-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.proof-image__extra-label {
+  --label-x: 50%;   /* set by proof-page.js */
+  position: absolute;
+  top: 0;
+  left: var(--label-x);
+  display: flex;
+  align-items: center;
+  column-gap: 4pt;
+  pointer-events: auto;
+  background: #ffffff;   /* covers the first label if they overlap */
+}
+
+.proof-image__extra-label-input {
+  field-sizing: content;
+  min-width: 4ch;
+}
+
+/* Grip and ✕ sit outside the label so its text lines up where it prints */
+.proof-image__extra-label-control {
+  position: absolute;
+  top: 50%;
+  width: 22pt;
+  height: 22pt;
+  border: 1px solid var(--border);
+  border-radius: 5pt;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--gray-700);
+  font-size: 10pt;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity var(--transition);
+}
+
+.proof-image__extra-label-control[data-label-drag] { right: calc(100% + 4pt); cursor: ew-resize; touch-action: none; }
+.proof-image__extra-label-control[data-action="label-remove"] { left: calc(100% + 4pt); }
+
+.proof-image__extra-label:hover .proof-image__extra-label-control,
+.proof-image__extra-label:focus-within .proof-image__extra-label-control,
+.proof-image__extra-label.is-moving .proof-image__extra-label-control { opacity: 1; }
+
+.proof-image__extra-label.is-moving { cursor: ew-resize; }
+
 .proof-image__frame {
   position: relative;
   width: var(--img-w);
@@ -1352,6 +1406,14 @@ body {
 }
 
 .proof-image__control[data-drag-handle] { cursor: grab; }
+
+.proof-image__control--text {
+  width: auto;
+  padding: 0 10pt;
+  font-family: var(--font-sans);
+  font-size: 11pt;
+  font-weight: 600;
+}
 
 .proof-image__warning {
   position: absolute;
@@ -1568,6 +1630,7 @@ body {
   .print-pages .proof-image__label-text { display: inline; }
   .print-pages .proof-page__empty,
   .print-pages .proof-image__controls,
+  .print-pages .proof-image__extra-label-control,
   .print-pages .proof-image__warning,
   .print-pages .proof-footer__edit { display: none !important; }
 }

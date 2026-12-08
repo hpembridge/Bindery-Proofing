@@ -506,10 +506,14 @@
           <ul class="combobox__listbox" role="listbox" hidden></ul>
         </div>
         <span class="proof-image__label-text">Cover</span>
+        <!-- Extra labels: one per #tpl-proof-image-extra-label, slid across the image -->
+        <div class="proof-image__extra-labels" data-extra-labels></div>
       </figcaption>
       <div class="proof-image__frame">
         <img class="proof-image__img" alt="" />
         <span class="proof-image__controls">
+          <button type="button" class="proof-image__control proof-image__control--text" data-action="image-add-label"
+            title="Add a label for another part of this image (its own specs and footer box)">Add label</button>
           <button type="button" class="proof-image__control" data-drag-handle aria-label="Drag to reorder image" title="Drag to reorder">
             <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
           </button>
@@ -523,6 +527,29 @@
       </div>
       <p class="proof-image__scale">Shown at 50%</p>
     </figure>
+  </template>
+
+  <!-- ExtraLabel: another label on the same image (e.g. Exterior and Interior in one file).
+       It works like another image: its own location form and footer box. Drag the grip
+       sideways to place it over its part of the art; --label-x is set by proof-page.js.
+       The input is for screen; the text copy is what prints. -->
+  <template id="tpl-proof-image-extra-label">
+    <div class="proof-image__extra-label">
+      <button type="button" class="proof-image__extra-label-control" data-label-drag
+        aria-label="Move label left or right" title="Drag to move (or use the arrow keys)">
+        <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+      </button>
+      <div class="combobox proof-image__label-combobox" data-combobox data-freeform data-source="imageLabels">
+        <input class="combobox__input proof-image__label-input proof-image__extra-label-input" type="text" aria-label="Extra label"
+          spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" />
+        <ul class="combobox__listbox" role="listbox" hidden></ul>
+      </div>
+      <span class="proof-image__label-text">Interior</span>
+      <button type="button" class="proof-image__extra-label-control" data-action="label-remove"
+        aria-label="Remove label" title="Remove label and its specs">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
   </template>
 
   <!-- FooterBox: one per location (EXTERIOR, INTERIOR…), holding up to four sections.

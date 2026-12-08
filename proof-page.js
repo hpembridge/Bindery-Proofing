@@ -6,7 +6,8 @@
 //     to fit the art area, labeling each "Shown at X%"
 //   • fills the footer live from the job fields and the option's form
 //   • opens the option's spec tables in the Edit drawer (the page stays in view)
-//   • keeps each option's location forms (one per image) in step with its images
+//   • keeps each option's location forms (one per image, plus one per extra
+//     label) in step with its images
 //   • saves the page as a 17 x 11 PDF (window.print, like the MCS)
 //   • links the proof's art folder (folder-link.js) so images can be found
 //     again by file name after a reload, and flags options whose art changed
@@ -48,7 +49,8 @@
 
   // ── State ──
   let selected = cards()[0];
-  const images = new WeakMap();   // option card → [{ id, file, modified, baseline, name, label, url, widthIn, heightIn, warnings }]
+  const images = new WeakMap();   // option card → [{ id, file, modified, baseline, name, label, extras, url, widthIn, heightIn, warnings }]
+  //   extras: [{ key, label, x }] more labels on the same image (x = 0–1 across it), each its own location
   const missing = new WeakMap();  // option card → [{ label, file, modified }] images from a reloaded PDF not found yet
   let nextImageId = 1;
   const imagesOf = card => {
@@ -131,9 +133,93 @@
 
   // ══ Art area: images ═════════════════════════════════════════════
 
-  // One location form per image, in the same order (bindery-proofing.js)
+  // One location form per image, then one per extra label on it (left to
+  // right), in page order (bindery-proofing.js). An extra label's location
+  // id is "<image id>-<key>".
   function syncLocations(card) {
-    window.BP.syncLocations(card, imagesOf(card).map(i => ({ id: i.id, label: i.label, file: i.file || '' })));
+    window.BP.syncLocations(card, imagesOf(card).flatMap(i => [
+      { id: i.id, label: i.label, file: i.file || '' },
+      ...extrasOf(i).map(x => ({ id: i.id + '-' + x.key, label: x.label, file: i.file || '' })),
+    ]));
+  }
+
+  // ── Extra labels ──
+  // Some files hold more than one part (Exterior and Interior side by side).
+  // Add label puts another label over the image; it gets its own location
+  // form and footer box, and slides left/right over its part of the art.
+  const extrasOf = image => image.extras || (image.extras = []);
+  let nextExtraKey = 1;
+
+  // From a saved proof ({ label, x } entries) → fresh extras
+  const extrasFrom = entry => ((entry && entry.extras) || []).map(x => ({ key: nextExtraKey++, label: x.label, x: x.x || 0 }));
+
+  // Left to right, so the location forms and footer boxes read in that order
+  const sortExtras = image => extrasOf(image).sort((a, b) => a.x - b.x);
+
+  const imageOfFig = fig => imagesOf(selected).find(i => String(i.id) === fig.dataset.id);
+  const extraOfEl = (image, el) => extrasOf(image).find(x => String(x.key) === el.dataset.key);
+
+  function placeExtra(el, x) {
+    el.style.setProperty('--label-x', (x * 100).toFixed(2) + '%');   // dynamic value
+  }
+
+  function renderExtras(fig, image) {
+    fig.querySelector('[data-extra-labels]').replaceChildren(...extrasOf(image).map(extra => {
+      const el = tpl('tpl-proof-image-extra-label');
+      el.dataset.key = extra.key;
+      placeExtra(el, extra.x);
+      const combo = el.querySelector('.proof-image__label-combobox');
+      window.Combobox.setup(combo);
+      window.Combobox.setValue(combo, extra.label);
+      el.querySelector('.proof-image__label-text').textContent = extra.label;
+      return el;
+    }));
+  }
+
+  // A suggestion not already on the image ("Interior" first), else "Label N"
+  function newExtraLabel(image) {
+    const used = [image.label, ...extrasOf(image).map(x => x.label)].map(l => l.toLowerCase());
+    const pick = ['Interior', ...((window.BP.data() || {}).imageLabels || [])]
+      .find(l => !used.includes(l.toLowerCase()));
+    return pick || 'Label ' + (extrasOf(image).length + 2);
+  }
+
+  function addExtra(fig) {
+    const image = imageOfFig(fig);
+    const extra = { key: nextExtraKey++, label: newExtraLabel(image), x: 0.5 };
+    extrasOf(image).push(extra);
+    sortExtras(image);
+    syncLocations(selected);
+    renderArt();
+    // Ready to rename: type, or pick a suggestion
+    const input = art.querySelector('.proof-image[data-id="' + image.id + '"] .proof-image__extra-label[data-key="' + extra.key + '"] input');
+    if (input) { input.focus(); input.select(); }
+    render();
+  }
+
+  function removeExtra(el) {
+    const image = imageOfFig(el.closest('.proof-image'));
+    const list = extrasOf(image);
+    list.splice(list.indexOf(extraOfEl(image, el)), 1);
+    syncLocations(selected);
+    renderArt();
+    render();
+  }
+
+  // Keep the whole label over the image: 0 … (1 − its width)
+  function clampX(el, x) {
+    const row = el.parentElement.getBoundingClientRect();
+    const max = row.width ? Math.max(0, 1 - el.getBoundingClientRect().width / row.width) : 1;
+    return Math.min(max, Math.max(0, x));
+  }
+
+  // Moving stops: put the forms and footer boxes back in left-to-right order
+  function settleExtra(image) {
+    const before = extrasOf(image).map(x => x.key).join();
+    sortExtras(image);
+    if (extrasOf(image).map(x => x.key).join() === before) return;
+    syncLocations(selected);
+    render();
   }
 
   function renderArt() {
@@ -146,6 +232,7 @@
       window.Combobox.setup(labelCombo);
       window.Combobox.setValue(labelCombo, image.label);
       fig.querySelector('.proof-image__label-text').textContent = image.label;
+      renderExtras(fig, image);
       const img = fig.querySelector('.proof-image__img');
       img.src = image.url;
       img.alt = image.label;
@@ -218,6 +305,7 @@
         if (was) list.splice(list.indexOf(was), 1);
         imagesOf(card).push(Object.assign({ id: nextImageId++, file: file.name, modified: file.lastModified }, image, {
           label: was ? was.label : image.name,
+          extras: extrasFrom(was),
           baseline: (was && was.modified) || file.lastModified,
         }));
         syncLocations(card);
@@ -448,7 +536,7 @@
   // can say which files to drop back in.
 
   const MARK = '%%BP%%';
-  const STATE_VERSION = 6;   // 2: images { label, file } + folder; 3: + modified date; 5: spec tables (Name | Function, Note); 6: tables per location
+  const STATE_VERSION = 7;   // 2: images { label, file } + folder; 3: + modified date; 5: spec tables (Name | Function, Note); 6: tables per location; 7: + extra labels
 
   function captureState() {
     const job = readJob();
@@ -459,7 +547,10 @@
       job,
       theme: page.dataset.footerTheme,
       options: window.BP.serializeOptions(),
-      images: cards().map(card => imagesOf(card).map(i => ({ label: i.label, file: i.file || '', modified: i.modified || 0 }))),
+      images: cards().map(card => imagesOf(card).map(i => ({
+        label: i.label, file: i.file || '', modified: i.modified || 0,
+        extras: extrasOf(i).map(x => ({ label: x.label, x: Math.round(x.x * 1000) / 1000 })),
+      }))),
       folder: folder.handle ? folder.handle.name : '',
     };
   }
@@ -700,7 +791,7 @@
           try {
             const { file, modified, image } = await readFromFolder(entry);
             imagesOf(card).push(Object.assign({ id: nextImageId++, file, modified }, image,
-              { label: wanted.label, baseline: wanted.modified || modified }));
+              { label: wanted.label, extras: extrasFrom(wanted), baseline: wanted.modified || modified }));
             added++;
           } catch (err) {
             stillMissing.push(wanted);
@@ -773,7 +864,8 @@
       images.set(card, imagesOf(source).map(i => {
         const id = nextImageId++;
         idMap[i.id] = String(id);
-        return Object.assign({}, i, { id });
+        extrasOf(i).forEach(x => { idMap[i.id + '-' + x.key] = id + '-' + x.key; });   // extra labels keep their keys
+        return Object.assign({}, i, { id, extras: extrasOf(i).map(x => Object.assign({}, x)) });
       }));
       window.BP.remapImages(card, idMap);
     }
@@ -807,6 +899,8 @@
         li.remove();
         break;
       }
+      case 'image-add-label': addExtra(btn.closest('.proof-image')); break;
+      case 'label-remove': removeExtra(btn.closest('.proof-image__extra-label')); break;
       case 'image-remove': {
         const id = btn.closest('.proof-image').dataset.id;
         const list = imagesOf(selected);
@@ -868,17 +962,64 @@
   // Image labels are edited in place on the page (type or pick a suggestion).
   // When you leave the field, the label is saved and its location form and
   // footer box are renamed to match.
+  // Same for an extra label (the target is that label instead of the image's).
   function commitLabel(input) {
     const fig = input.closest('.proof-image');
-    const image = imagesOf(selected).find(i => String(i.id) === fig.dataset.id);
-    const label = input.value.trim() || image.label;   // can't be emptied
+    const image = imageOfFig(fig);
+    if (!image) return;   // removed while the field had focus
+    const extraEl = input.closest('.proof-image__extra-label');
+    const target = extraEl ? extraOfEl(image, extraEl) : image;
+    if (!target) return;
+    const label = input.value.trim() || target.label;   // can't be emptied
     input.value = label;
-    fig.querySelector('.proof-image__label-text').textContent = label;
-    if (label === image.label) return;
-    image.label = label;
+    (extraEl || fig.querySelector('.proof-image__label')).querySelector('.proof-image__label-text').textContent = label;
+    if (label === target.label) return;
+    target.label = label;
     syncLocations(selected);
     render();
   }
+
+  // Extra labels: drag the grip sideways (or arrow keys on it: 1%, Shift 10%)
+  let moving = null;   // { el, image, extra, grab }
+  art.addEventListener('pointerdown', e => {
+    const grip = e.target.closest('[data-label-drag]');
+    if (!grip || e.button !== 0) return;
+    const el = grip.closest('.proof-image__extra-label');
+    const image = imageOfFig(el.closest('.proof-image'));
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    moving = { el, image, extra: extraOfEl(image, el), grab: e.clientX - el.getBoundingClientRect().left };
+    el.classList.add('is-moving');
+  });
+  art.addEventListener('pointermove', e => {
+    if (!moving) return;
+    const row = moving.el.parentElement.getBoundingClientRect();   // screen px, so the page's zoom cancels out
+    moving.extra.x = clampX(moving.el, (e.clientX - moving.grab - row.left) / row.width);
+    placeExtra(moving.el, moving.extra.x);
+  });
+  const stopMoving = () => {
+    if (!moving) return;
+    moving.el.classList.remove('is-moving');
+    const image = moving.image;
+    moving = null;
+    settleExtra(image);
+  };
+  art.addEventListener('pointerup', stopMoving);
+  art.addEventListener('pointercancel', stopMoving);
+  art.addEventListener('keydown', e => {
+    const grip = e.target.closest('[data-label-drag]');
+    if (!grip || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    const el = grip.closest('.proof-image__extra-label');
+    const image = imageOfFig(el.closest('.proof-image'));
+    const extra = extraOfEl(image, el);
+    const step = (e.shiftKey ? 0.1 : 0.01) * (e.key === 'ArrowLeft' ? -1 : 1);
+    extra.x = clampX(el, extra.x + step);
+    placeExtra(el, extra.x);
+    settleExtra(image);
+    const again = art.querySelector('.proof-image[data-id="' + image.id + '"] .proof-image__extra-label[data-key="' + extra.key + '"] [data-label-drag]');
+    if (again && again !== document.activeElement) again.focus();
+  });
   art.addEventListener('focusout', e => {
     if (e.target.matches('.proof-image__label-input')) commitLabel(e.target);
   });

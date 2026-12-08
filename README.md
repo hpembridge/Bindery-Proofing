@@ -27,6 +27,7 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
   - The % is a tidy number at or below the largest that fits above the footer (never above 100%): 25, 50 or 75% when that's within 10 points of the fit, otherwise rounded down to a multiple of 10. For example, if 58% fits it uses 50%; if 68% fits it uses 60%.
   - Click an image's label (Cover, Interior…) to rename it: type, or pick from the suggestions (the `location_labels` tab). It defaults to the file name.
   - Hover an image to drag it into a new order or remove it.
+  - **Add label** (hover an image) adds another label to the same image, for files that hold more than one part (Exterior and Interior side by side). It works like another image: it gets its own location form in the drawer and its own footer box. Drag its grip left or right to place it over its part of the art (or focus the grip and use the arrow keys: 1% a step, Shift for 10%). Its ✕ removes the label and its specs. Labels are kept inside the image's width, and their forms and footer boxes follow them left to right. The labels, and where they sit, are saved in the PDF and come back when the image does.
 - **Running header:** the job info prints in one line across the top of every page, plus "Option N" on the right when there's more than one option.
 - **Footer:** fills in live. One box per image (location) that has specs, with the image's label above it (EXTERIOR, INTERIOR…) and Material, Inserts, Decoration and Other columns inside, split by thin rules (empty columns and boxes are left out). Boxes sit side by side and wrap to a new row when there's no room. **Light footer / Dark footer** in the top bar switches between the two styles.
 - **Edit option** (or hover the footer and click **Edit**) opens that option's specs in a drawer on the right, so the page stays in view. Each image gets its own set of specs there. See [The option editor](#the-option-editor).
@@ -39,13 +40,13 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 | RGB PSD (8-bit) | Added. Only the flattened preview stored in the PSD is read, so it's quick even for big files. Its size comes from the PSD's resolution. |
 | 16/32-bit PSD | Added, with a note that it's shown at 8-bit. |
 | PSD saved without **Maximize Compatibility** | Not added. The file has no flattened preview, and a message says to re-save it with that option on or to export a PNG. |
-| CMYK PSD (8-bit) | Added. ag-psd converts the colors to RGB with a simple formula (no color profile), so they won't match print: pure cyan shows as a bright `#00FFFF`, for example. 16-bit CMYK, or CMYK with an extra alpha channel, isn't supported by ag-psd and shows its error. |
+| CMYK PSD (8-bit) | Added. ag-psd converts the colors to RGB with a simple formula (no color profile), so they won't match print: pure cyan shows as a bright `#00FFFF`, for example. Transparency is kept (a PSD with no Background layer stores it as a 5th channel that Photoshop's Channels panel doesn't show), and any other extra channels are ignored. 16-bit CMYK isn't supported by ag-psd and shows its error. |
 | Lab, Duotone or Multichannel PSD | Not added. ag-psd can't read them; its message is shown. |
 | PNG / JPG | Added. Browsers can't read their resolution, so 300 ppi is assumed (no message). If it's different, put the resolution in the file name, e.g. `cover@150.png`. |
 
 Images are kept only until the page is reloaded. A [linked folder](#linking-the-proofs-folder) can bring them back.
 
-PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kept in the repo so the tool works offline and doesn't change unexpectedly. One line is patched: CMYK is added to `supportedColorModes` (search for "Bindery Proofing patch"). ag-psd already has the CMYK → RGB conversion but refuses CMYK files before reaching it. Re-apply the patch if the file is ever updated.
+PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kept in the repo so the tool works offline and doesn't change unexpectedly. Three places are patched (search for "Bindery Proofing patch"): CMYK is added to `supportedColorModes` (ag-psd has the CMYK → RGB conversion but refused CMYK files before reaching it); CMYK files with more than 4 channels are read, skipping the extras; and CMYK transparency is no longer flipped (it made those images fully transparent). Re-apply the patches if the file is ever updated.
 
 ### Logo
 
@@ -55,6 +56,7 @@ PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kep
 
 One **location form** per image on the page, in the same order as the images, titled with the image's label (Cover, Interior…). Each has its own four tables and its own box in the footer. So with two images you fill in Material, Inserts, Decoration and Other twice, once for each.
 
+- An image with extra labels (see **Add label** above) has one form per label, in left-to-right order.
 - With no images, there's one form titled **Specs** (its footer box has no label). The first image added takes it over, so specs typed before the art arrives are kept.
 - Renaming an image renames its form and footer box. Dragging images reorders the forms and boxes.
 - Removing an image removes its form and specs.
