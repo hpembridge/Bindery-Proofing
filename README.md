@@ -22,9 +22,10 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 - **Pages (left):** one page per option. Click a page to show it. Use **+** to add a page, the hover buttons to duplicate or delete it, and the grip to drag pages into a new order. Options are renumbered to match.
 - **Canvas (middle):** the selected page, scaled to fit the window.
   - **17 × 11 / 11 × 17** (canvas toolbar) sets that option's page to landscape or portrait. Each option has its own, so one PDF can mix both (11 × 17 suits tall, skinny menus with a short footer).
+  - **Side by side / Stacked** (canvas toolbar, next to the page size) lays that option's images out left to right or top to bottom, e.g. Stacked for a book that opens vertically. Each option has its own, and it's saved in the PDF. When stacked, the heights add up, so images usually show at a smaller %.
   - Drop PSD files onto it, or use **Add images**. PNG and JPG work too.
   - All images on a page are scaled by the same amount, so they keep their real proportions. Each one is labeled "Shown at X%".
-  - The % is a tidy number at or below the largest that fits above the footer (never above 100%): 25, 50 or 75% when that's within 10 points of the fit, otherwise rounded down to a multiple of 10. For example, if 58% fits it uses 50%; if 68% fits it uses 60%.
+  - The % is a tidy number at or below the largest that fits above the footer (never above 100%): rounded down to a multiple of 5. For example, if 58% fits it uses 55%; if 38% fits it uses 35%.
   - Click an image's label (Cover, Interior…) to rename it: type, or pick from the suggestions (the `location_labels` tab). It defaults to the file name.
   - Each image gets a little polish: a soft cast shadow falling to its lower left, and a sheen over the art (a touch lighter at the top, darker at the bottom; only where the art is, so transparent corners stay clean). Turn both off with **Flat** in the top bar. The shadow starts a little way under the image, so its blurred edge is hidden (no light halo), and only the part outside shows, so the printed size and "Shown at X%" don't change. Shadow: `.proof-image__shadow`; sheen: `.proof-image__sheen`, with the same gradient stops as `SHEEN_STOPS` in `print-images.js`, which paints the sheen into the PDF's copy of the art.
   - Hover an image to drag it into a new order or remove it.
@@ -38,7 +39,7 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 
 | File | What happens |
 |---|---|
-| RGB PSD (8-bit) | Added. Only the flattened preview stored in the PSD is read, so it's quick even for big files. Its size comes from the PSD's resolution. |
+| RGB PSD (8-bit) | Added. Only the flattened preview stored in the PSD is read, so it's quick even for big files. The layer data is skipped without being read at all (see [Reading from the file server](#reading-from-the-file-server)). Its size comes from the PSD's resolution. |
 | 16/32-bit PSD | Added, with a note that it's shown at 8-bit. |
 | PSD saved without **Maximize Compatibility** | Not added. The file has no flattened preview, and a message says to re-save it with that option on or to export a PNG. |
 | CMYK PSD (8-bit) | Added. ag-psd converts the colors to RGB with a simple formula (no color profile), so they won't match print: pure cyan shows as a bright `#00FFFF`, for example. Transparency is kept (a PSD with no Background layer stores it as a 5th channel that Photoshop's Channels panel doesn't show), and any other extra channels are ignored. 16-bit CMYK isn't supported by ag-psd and shows its error. |
@@ -47,7 +48,14 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 
 Images are kept only until the page is reloaded. A [linked folder](#linking-the-proofs-folder) can bring them back.
 
-PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kept in the repo so the tool works offline and doesn't change unexpectedly. Three places are patched (search for "Bindery Proofing patch"): CMYK is added to `supportedColorModes` (ag-psd has the CMYK → RGB conversion but refused CMYK files before reaching it); CMYK files with more than 4 channels are read, skipping the extras; and CMYK transparency is no longer flipped (it made those images fully transparent). Re-apply the patches if the file is ever updated.
+PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kept in the repo so the tool works offline and doesn't change unexpectedly. Four places are patched (search for "Bindery Proofing patch"): CMYK is added to `supportedColorModes` (ag-psd has the CMYK → RGB conversion but refused CMYK files before reaching it); CMYK files with more than 4 channels are read, skipping the extras; CMYK transparency is no longer flipped (it made those images fully transparent); and `readPsd` takes a `globalAlpha` option, so transparency still works when the layer section is skipped. Re-apply the patches if the file is ever updated.
+
+### Reading from the file server
+
+Most of the time spent adding a PSD from the shared server is spent waiting for the file to arrive, not processing it. A layered PSD is mostly layer data, and the tool only needs the flattened preview at the end of the file. So `readPreview()` in `psd-import.js` reads the small sections at the start, steps over the layer data using its stored length, and reads only the preview. Layered files read a fraction of their size; flattened files read about the same as before. If a file can't be read that way, the whole file is read instead (a console warning says so).
+
+- **Timings:** each PSD logs a line to the browser console, e.g. `[psd-import] cover.psd · preview read: 48.2 MB of 210.5 MB in 1840 ms · decode 230 ms · encode 310 ms · total 2380 ms`.
+- **Comparing:** add `?fullread` to the page address to read whole files the old way.
 
 ### Logo
 
@@ -68,7 +76,7 @@ Each table always has one empty row at the bottom: start typing in it and a new 
 | Table | Columns | Prints as |
 |---|---|---|
 | **Material** | Name, Function | "Full Wrap: Majilite (#50)", "Front: Wood". Name suggests every material (Wood, Leather, Bookcloth…) and every Bookcloth and Rockboard entry, in one list grouped by heading: Bookcloth, then Rockboard, then the generic materials (each group shows up to 50 matches, so the generic ones are never pushed off). Whatever you pick decides the Function suggestions (that material's functions), and a Bookcloth/Rockboard entry prints its Customer Facing Name. You search by the entry's Name. A name on no list prints as typed and suggests every function. |
-| **Inserts** | Binding Type, Size, Count | One size: a single line, "Corners hold (2) 4.25 x 11". More than one size: "Menu Cord holds:" with a line per size under it: "(1) 8.5 x 11 insert", "(2) 8.5 x 11 inserts", "Multiple 8.5 x 11 inserts" (or just "8.5 x 11 inserts" with no count). Binding Type narrows the Size suggestions; sizes are checked and formatted when you leave the field. Count suggests **Multiple** when the binding type has an `x` in the `variable` column. |
+| **Inserts** | Binding Type, Size, Count | One size: a single line, "Corners hold (2) 4.25 x 11". More than one size: "Menu Cord holds:" with a line per size under it: "(1) 8.5 x 11 insert", "(2) 8.5 x 11 inserts", "Multiple 8.5 x 11 inserts" (or just "8.5 x 11 inserts" with no count). Binding Type narrows the Size suggestions; sizes are formatted when you leave the field (width first: `12 x 8.5 folded (17 x 12 flat)`). The folded and flat sizes aren't checked against each other, since folds vary; type the flat size when it matters, or it's left off (`8.5 x 11 folded`). Count suggests **Multiple** when the binding type has an `x` in the `variable` column. |
 | **Decoration** | Name, Note | "Deboss". A Note that's a number prints as "Deboss x2" (1 is left off); any other note prints in parentheses: "Deboss (logo on front)". |
 | **Other** | Name, Note | Same as Decoration. |
 
@@ -120,7 +128,7 @@ A toast at the bottom of the window shows where the lists came from. It fades ou
 
 ## Reloading a saved proof
 
-Like the MCS, **Save PDF** writes the proof's data into the PDF as tiny white text on the first page, between `%%BP%%` marks. That covers the job fields, footer style, and every option's orientation and location forms (each with its label, image file name and tables). PDFs saved before specs were split by image come back with one **Specs** form per option, which the first image takes over. PDFs saved with an earlier editor reload their job details and images, but not their specs; a message says so.
+Like the MCS, **Save PDF** writes the proof's data into the PDF as tiny white text on the first page, between `%%BP%%` marks. That covers the job fields, footer style, and every option's orientation, image layout and location forms (each with its label, image file name and tables). PDFs saved before specs were split by image come back with one **Specs** form per option, which the first image takes over. PDFs saved with an earlier editor reload their job details and images, but not their specs; a message says so.
 
 Location forms come back before their images do. Until an image is back on the page, its form shows "Image not added: cover.psd" and a ✕ to remove it; its specs still print. When the image comes back (from the linked folder, or dropped in by hand), the form is matched to it by file name. **Drop that PDF anywhere on the tool** to reload it. The PDF is read with pdf.js, the same version the MCS loads from cdnjs. If you already have work open, it asks before replacing it.
 

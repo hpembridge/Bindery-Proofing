@@ -9743,7 +9743,10 @@ function readPsd(reader, readOptions = {}) {
     const psd = { width, height, channels, bitsPerChannel, colorMode };
     Object.assign(reader, readOptions);
     reader.large = version === 2;
-    reader.globalAlpha = false;
+    // Bindery Proofing patch: was `false`. psd-import.js can skip the layer section
+    // (it holds the sign that marks the composite's transparency channel), so it
+    // passes that flag in. readLayerInfo still sets it when the section is read.
+    reader.globalAlpha = !!readOptions.globalAlpha;
     if (!('totalMemoryLimit' in reader)) { // setting totalMemoryLimit to undefined explicitly disables memory limit
         reader.totalMemoryLimit = 2 * 1024 * 1024 * 1024; // default 2GB memory limit
     }

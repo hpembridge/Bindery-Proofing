@@ -23,6 +23,8 @@
   // Page size in inches: 17 x 11, or 11 x 17 when an option is set to portrait
   const PAGE_IN = { landscape: [17, 11], portrait: [11, 17] };
   const orientationOf = card => (card && card.dataset.orientation) || 'landscape';
+  // Images side by side (row) or stacked top to bottom (column), per option
+  const layoutOf = card => (card && card.dataset.layout) || 'row';
 
   const form = document.getElementById('proof-form');
   const optionList = document.getElementById('option-list');
@@ -250,16 +252,13 @@
   }
 
   // Pick a tidy % at or below the largest that fits (never above 100%):
-  //   • 25 / 50 / 75 if it's within 10 points of the fit (fits 58% → 50%)
-  //   • otherwise rounded down to a multiple of 10 (fits 68% → 60%)
-  //   • below 10%, a whole number (fits 7.4% → 7%)
+  //   • rounded down to a multiple of 5 (fits 38% → 35%, fits 58% → 55%)
+  //   • below 5%, a whole number (fits 3.4% → 3%)
   // Always rounds down, so the images still fit.
   function snapScale(fitPct) {
     if (fitPct >= 100) return 100;
-    const quarter = Math.floor(fitPct / 25) * 25;
-    if (quarter >= 25 && fitPct - quarter <= 10) return quarter;
-    const tens = Math.floor(fitPct / 10) * 10;
-    return tens >= 10 ? tens : Math.max(1, Math.floor(fitPct));
+    const fives = Math.floor(fitPct / 5) * 5;
+    return fives >= 5 ? fives : Math.max(1, Math.floor(fitPct));
   }
 
   // Scale every image on the page by the same amount so they keep their real
@@ -272,17 +271,26 @@
     const byId = id => list.find(i => String(i.id) === id);
 
     const cs = getComputedStyle(art);
-    const gap = parseFloat(cs.columnGap) || 0;
-    const availW = art.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - gap * (figs.length - 1);
+    const stacked = layoutOf(selected) === 'column';
+    const gaps = figs.length - 1;
     const f0 = figs[0];
     const fcs = getComputedStyle(f0);
+    // Label + "Shown at" above and below each image
     const overhead = f0.querySelector('.proof-image__label').offsetHeight +
       f0.querySelector('.proof-image__scale').offsetHeight + 2 * (parseFloat(fcs.rowGap) || 0);
-    const availH = art.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - overhead;
+    const innerW = art.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const innerH = art.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
 
-    const totalW = figs.reduce((sum, f) => sum + byId(f.dataset.id).widthIn * PX_PER_IN, 0);
-    const maxH = Math.max(...figs.map(f => byId(f.dataset.id).heightIn * PX_PER_IN));
-    const fit = Math.min(1, availW / totalW, availH / maxH);
+    const sizes = figs.map(f => byId(f.dataset.id));
+    const sum = key => sizes.reduce((total, i) => total + i[key] * PX_PER_IN, 0);
+    const max = key => Math.max(...sizes.map(i => i[key] * PX_PER_IN));
+    // Side by side: widths add up across the page. Stacked: heights (and each
+    // image's label and "Shown at") add up down the page.
+    const fit = stacked
+      ? Math.min(1, innerW / max('widthIn'),
+        (innerH - (parseFloat(cs.rowGap) || 0) * gaps - overhead * figs.length) / sum('heightIn'))
+      : Math.min(1, (innerW - (parseFloat(cs.columnGap) || 0) * gaps) / sum('widthIn'),
+        (innerH - overhead) / max('heightIn'));
     const pct = snapScale(fit * 100);
 
     figs.forEach(f => {
@@ -446,10 +454,20 @@
     const orientation = orientationOf(selected);
     form.querySelectorAll('.segmented__btn[data-orientation]').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.orientation === orientation)));
+    applyLayout();
     if (page.dataset.orientation === orientation) return;
     page.dataset.orientation = orientation;
     sizer.dataset.orientation = orientation;
     fitStage();
+  }
+
+  // The images take the selected option's layout; the toggle shows it
+  function applyLayout() {
+    const layout = layoutOf(selected);
+    form.querySelectorAll('.segmented__btn[data-layout]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.layout === layout)));
+    page.dataset.layout = layout;
+    art.dataset.axis = layout === 'column' ? 'y' : 'x';   // drag-to-reorder follows the stacking
   }
 
   // Hold re-renders while the pointer is down in the Pages panel so the
@@ -930,6 +948,14 @@
     if (!btn) return;
     selected.dataset.orientation = btn.dataset.orientation;
     render();   // applyOrientation → fitStage; then the images refit
+  });
+
+  // Image layout (per option): side by side or stacked
+  form.addEventListener('click', e => {
+    const btn = e.target.closest('.segmented__btn[data-layout]');
+    if (!btn) return;
+    selected.dataset.layout = btn.dataset.layout;
+    render();   // applyLayout; then the images refit
   });
 
   // Mockup polish (shadow + sheen): a setting for this browser, not part of

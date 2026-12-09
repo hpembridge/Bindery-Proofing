@@ -221,8 +221,6 @@
     const input = el.querySelector('input');
     const typed = input.value.trim();
     const error = row.querySelector('[data-size-error]');
-    const warning = row.querySelector('[data-size-warning]');
-    warning.hidden = true;
     error.hidden = true;
     input.setAttribute('aria-invalid', 'false');
     if (!typed) return;
@@ -233,10 +231,6 @@
       return;
     }
     window.Combobox.setValue(el, result.text);
-    if (result.warning) {
-      warning.querySelector('[data-size-warning-text]').textContent = result.warning;
-      warning.hidden = false;
-    }
   }
 
 
@@ -566,7 +560,7 @@
 
   // ══ Save / restore (embedded in the PDF by proof-page.js) ═══════
 
-  // Option: { orientation, locations: [{ label, file, materials, inserts, decorations, others }] }
+  // Option: { orientation, layout, locations: [{ label, file, materials, inserts, decorations, others }] }
   function serializeLocation(loc) {
     const filled = type => filledRows(loc, type);
     return {
@@ -589,6 +583,7 @@
   function serializeOptions() {
     return cardsAll().map(card => ({
       orientation: card.dataset.orientation || 'landscape',
+      layout: card.dataset.layout || 'row',
       locations: locationsOf(card).filter(l => l.dataset.file || hasSpecs(l)).map(serializeLocation),
     }));
   }
@@ -602,6 +597,7 @@
     const cards = (options.length ? options : [{}]).map(opt => {
       const card = tpl('tpl-option-card');
       if (opt.orientation === 'portrait') card.dataset.orientation = 'portrait';
+      if (opt.layout === 'column') card.dataset.layout = 'column';
       optionList.appendChild(card);
 
       (opt.locations || [opt]).forEach(entry => {

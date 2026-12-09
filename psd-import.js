@@ -3,8 +3,11 @@
 //   { name, url, widthIn, heightIn, warnings: [] }
 // or throws an Error with a message for the user.
 //
-// PSDs: only the flattened preview Photoshop stores in the file is read
-// (layers are skipped), so even large files are quick. Checks:
+// PSDs: only the flattened preview Photoshop stores in the file is read.
+// The layer data is skipped *without being downloaded* (readPreview below),
+// which matters on the shared file server, where the read is most of the wait.
+// Add ?fullread to the page URL to read whole files instead (for comparing).
+// Each PSD's timings are logged to the console as [psd-import]. Checks:
 //   • No flattened preview (saved without Maximize Compatibility) → refused
 //   • CMYK → let through: ag-psd converts it to RGB itself (a simple formula,
 //     no color profile; vendor file patched to allow it). Lab, Duotone,
@@ -27,6 +30,9 @@
     });
   }
 
+  const FULL_READ = new URLSearchParams(location.search).has('fullread');
+  const MB = n => (n / 1048576).toFixed(1) + ' MB';
+
   // PSD header: "8BPS", version, 6 reserved, channels, height, width, depth, color mode
   function readHeader(buffer) {
     const v = new DataView(buffer);
@@ -34,18 +40,71 @@
     return { bitsPerChannel: v.getUint16(22), colorMode: v.getUint16(24) };
   }
 
+  // Bytes start–end of the file (only those bytes are read from disk / the server)
+  const readBytes = (file, start, end) => file.slice(start, end).arrayBuffer();
+
+  // A PSD is laid out as:
+  //   header (26) · color mode data · image resources · LAYER DATA · flattened preview
+  // Each section but the last starts with its length, so the layer data can be
+  // stepped over. Reads the small sections and the preview, then joins them into
+  // a PSD with an empty layer section for ag-psd. Layered files are mostly layer
+  // data, so this reads far less; a flattened file reads about the same.
+  // → { buffer, globalAlpha, bytesRead }
+  async function readPreview(file) {
+    let v = new DataView(await readBytes(file, 0, 30));
+    if (v.byteLength < 30 || v.getUint32(0) !== 0x38425053) throw new Error('not a PSD');
+    const large = v.getUint16(4) === 2;   // PSB: 8-byte lengths for the layer section
+    const lenSize = large ? 8 : 4;
+    const resStart = 30 + v.getUint32(26);   // after the color mode data
+
+    v = new DataView(await readBytes(file, resStart, resStart + 4));
+    const layerStart = resStart + 4 + v.getUint32(0);   // after the image resources
+
+    // Layer section length, its layer-info length, and the layer count. A negative
+    // count means the preview's first extra channel is its transparency.
+    v = new DataView(await readBytes(file, layerStart, layerStart + 2 * lenSize + 2));
+    const readLen = at => large ? v.getUint32(at) * 4294967296 + v.getUint32(at + 4) : v.getUint32(at);
+    const layerLen = readLen(0);
+    const previewStart = layerStart + lenSize + layerLen;
+    if (previewStart > file.size) throw new Error('layer section runs past the end of the file');
+    const globalAlpha = layerLen >= lenSize + 2 && readLen(lenSize) >= 2 && v.getInt16(2 * lenSize) < 0;
+
+    const [head, preview] = await Promise.all([
+      readBytes(file, 0, layerStart),
+      readBytes(file, previewStart, file.size),
+    ]);
+    const out = new Uint8Array(layerStart + lenSize + preview.byteLength);
+    out.set(new Uint8Array(head), 0);
+    // the layer section's length stays 0 (empty)
+    out.set(new Uint8Array(preview), layerStart + lenSize);
+    return { buffer: out.buffer, globalAlpha, bytesRead: layerStart + preview.byteLength + 2 * lenSize + 36 };
+  }
+
   async function importPsd(file) {
-    const buffer = await file.arrayBuffer();
+    const t0 = performance.now();
+    let buffer, globalAlpha = false, bytesRead = file.size, how = 'full';
+    if (!FULL_READ) {
+      try {
+        ({ buffer, globalAlpha, bytesRead } = await readPreview(file));
+        how = 'preview';
+      } catch (err) {
+        console.warn('[psd-import] ' + file.name + ': preview-only read failed, reading the whole file. (' + err.message + ')');
+      }
+    }
+    if (!buffer) buffer = await file.arrayBuffer();
+    const t1 = performance.now();
+
     const header = readHeader(buffer);
     if (!header) throw new Error(file.name + ' isn’t a valid PSD file.');
     const headerMode = COLOR_MODES[header.colorMode] || 'Unknown';
 
     let psd;
     try {
-      psd = window.agPsd.readPsd(buffer, { skipLayerImageData: true, skipThumbnail: true });
+      psd = window.agPsd.readPsd(buffer, { skipLayerImageData: true, skipThumbnail: true, globalAlpha });
     } catch (err) {
       throw new Error(file.name + ' couldn’t be read as a PSD. (' + err.message + ')');
     }
+    const t2 = performance.now();
 
     const res = psd.imageResources || {};
 
@@ -71,9 +130,15 @@
       warnings.push('No resolution saved in the file; assumed ' + DEFAULT_PPI + ' ppi, so the size may be wrong.');
     }
 
+    const url = await canvasToUrl(psd.canvas);
+    const t3 = performance.now();
+    console.info('[psd-import] ' + file.name + ' · ' + how + ' read: ' + MB(bytesRead) + ' of ' + MB(file.size) +
+      ' in ' + Math.round(t1 - t0) + ' ms · decode ' + Math.round(t2 - t1) + ' ms · encode ' + Math.round(t3 - t2) +
+      ' ms · total ' + Math.round(t3 - t0) + ' ms');
+
     return {
       name: baseName(file),
-      url: await canvasToUrl(psd.canvas),
+      url,
       widthIn: psd.width / ppi,
       heightIn: psd.height / ppi,
       ppi: Math.round(ppi),
@@ -107,6 +172,7 @@
   }
 
   window.ImageImport = {
+    readPreview,   // exposed for testing
     accepts: file => /\.(psd|png|jpe?g)$/i.test(file.name),
     read(file) {
       if (/\.psd$/i.test(file.name)) return importPsd(file);

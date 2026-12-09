@@ -122,6 +122,11 @@
           <button type="button" class="segmented__btn" data-orientation="landscape" aria-pressed="true">17 × 11</button>
           <button type="button" class="segmented__btn" data-orientation="portrait" aria-pressed="false">11 × 17</button>
         </div>
+        <!-- ImageLayout: this option's images sit side by side (row) or stacked top to bottom (column) -->
+        <div class="segmented canvas__layout" role="group" aria-label="Image layout">
+          <button type="button" class="segmented__btn" data-layout="row" aria-pressed="true">Side by side</button>
+          <button type="button" class="segmented__btn" data-layout="column" aria-pressed="false">Stacked</button>
+        </div>
         <button type="button" class="button-secondary" data-action="edit-option">
           <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit option
         </button>
@@ -422,10 +427,6 @@
           <ul class="combobox__listbox" role="listbox" hidden></ul>
         </div>
         <p class="field-error spec-cell__message" data-size-error hidden>Enter a size like 8.5 x 11 or 8.5 x 11 folded.</p>
-        <p class="field-warning spec-cell__message" data-size-warning hidden>
-          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-          <span data-size-warning-text></span>
-        </p>
       </td>
       <td class="spec-cell spec-cell--count">
         <!-- Count: a number, or "Multiple" (suggested when the binding type's "variable" column has an x) -->
@@ -743,8 +744,9 @@
     FolderLink        → div.folder-link (inside JobDetails; states via data-state) → .folder-link, .button-secondary
     SettingsDialog    → dialog#settings-dialog + #tpl-saved-item → .settings-dialog, .saved-list
     PagesPanel        → nav.pages-panel + #tpl-page-item (incl. PageFlags: art changed / not in folder) → .pages-panel, .page-item
-    Canvas            → main.canvas (toolbar: page name, orientation, Edit option, Add images; notices; stage) → .canvas, .notices
-    ProofPage         → article.proof-page (17 x 11 in, or 11 x 17 with data-orientation="portrait"; this is the PDF) → .proof-page
+    Canvas            → main.canvas (toolbar: page name, orientation, image layout, Edit option, Add images; notices; stage) → .canvas, .notices
+    ProofPage         → article.proof-page (17 x 11 in, or 11 x 17 with data-orientation="portrait";
+                        images stacked with data-layout="column"; this is the PDF) → .proof-page
     ProofHeader       → header.proof-header (running header: job info) → .proof-header
     ProofImage        → #tpl-proof-image (label = combobox on screen, text in print) → .proof-image
     ProofFooter       → footer.proof-footer + #tpl-footer-box (one per location) / #tpl-footer-section / #tpl-footer-item
@@ -774,6 +776,7 @@
     • Saved Mgmt Group / Property names   → localStorage via saved-suggestions.js
     • Save PDF (window.print, @page 17in 11in; named @page portrait for 11 x 17 pages) → same approach as the MCS
     • Page orientation per option (data-orientation on the option card) → an orientation field on each option
+    • Image layout per option (data-layout on the option card: row | column) → a layout field on each option
     • Folder link (folder-link.js, File System Access API, Chrome/Edge only; not remembered)
                                           → a folder service; images re-found by file name on reload
     • Page flags (flagsOf in proof-page.js) → derived from each image's modified vs. saved date
