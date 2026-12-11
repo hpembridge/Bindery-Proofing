@@ -17,14 +17,27 @@
        the same delegated event handlers (bindery-proofing.js). -->
   <form class="app" id="proof-form" novalidate>
 
-    <!-- ════════════ JobBar — app title, footer style, designer, settings ════════════ -->
+    <!-- ════════════ JobBar — app title, page color, designer, settings ════════════ -->
     <header class="job-bar" aria-labelledby="job-bar-title">
       <h1 class="job-bar__title" id="job-bar-title">Proof Builder</h1>
 
-      <!-- FooterTheme: light footer / dark footer (both appear in the creative examples) -->
-      <div class="segmented job-bar__theme" role="group" aria-label="Footer style">
-        <button type="button" class="segmented__btn" data-footer-theme="light" aria-pressed="true">Light footer</button>
-        <button type="button" class="segmented__btn" data-footer-theme="dark" aria-pressed="false">Dark footer</button>
+      <!-- PageColor: background of the whole proof page (art area and footer).
+           Gradient (optional): the page color holds to --proof-fade-start, then fades
+           to the second color at the bottom. Text turns black or white, whichever
+           contrasts more (the footer by the bottom color); the warning shows when
+           even that is below 7:1 (WCAG AAA). Saved with the proof. -->
+      <div class="page-color job-bar__page-color">
+        <label class="page-color__label" for="page-color">Page color</label>
+        <input class="page-color__input" id="page-color" type="color" value="#ffffff" />
+        <label class="page-color__toggle">
+          <input class="page-color__checkbox" id="page-gradient" type="checkbox" />
+          Gradient
+        </label>
+        <input class="page-color__input" id="page-color-end" type="color" value="#ffffff"
+          aria-label="Gradient bottom color" title="Bottom color" hidden />
+        <p class="page-color__warning" data-page-color-warning role="status" hidden>
+          Low contrast: <span data-contrast-ratio>7.0</span>:1 (needs 7:1). Text may be hard to read.
+        </p>
       </div>
 
       <!-- MockupPolish: cast shadow + sheen on the art, or flat (the default). Remembered in this browser. -->
@@ -145,7 +158,7 @@
         <div class="canvas__sizer" id="canvas-sizer">
 
           <!-- ──── ProofPage (17 x 11 in — this is the PDF) ──── -->
-          <article class="proof-page" id="proof-page" data-footer-theme="light" data-polish="off">
+          <article class="proof-page" id="proof-page" data-ink="dark" data-polish="off">
 
             <!-- ProofHeader: running header, no labels.
                  Left: "Mgmt Group / Property Name"   Right: "Job # Job Name" + [Option N] chip -->
@@ -186,7 +199,7 @@
               </button>
 
               <div class="proof-footer__logo">
-                <!-- both logos are in the markup; CSS shows the one that suits the footer style -->
+                <!-- both logos are in the markup; CSS shows the one that suits the text color (data-ink) -->
                 <img class="proof-footer__logo-img proof-footer__logo-img--on-dark" src="assets/logo-on-dark.png" alt="Cleveland Menu, est. 1930" />
                 <img class="proof-footer__logo-img proof-footer__logo-img--on-light" src="assets/logo-on-light.png" alt="Cleveland Menu, est. 1930" />
               </div>
@@ -527,8 +540,8 @@
         <div class="proof-image__extra-labels" data-extra-labels></div>
       </figcaption>
       <div class="proof-image__frame">
-        <!-- Polish: a cast shadow to the lower left, and a light-to-dark sheen over the art
-             (masked to the art's shape via --img-src, set by proof-page.js). In the PDF the
+        <!-- Polish: a cast shadow to the lower left and a light-to-dark sheen over the art,
+             both in the art's shape (masked via --img-src, set by proof-page.js). In the PDF the
              sheen is painted into the image instead (print-images.js). -->
         <span class="proof-image__shadow" aria-hidden="true"></span>
         <img class="proof-image__img" alt="" />
@@ -726,6 +739,7 @@
   <script src="sortable.js"></script>
   <script src="saved-suggestions.js"></script>
   <script src="vendor/ag-psd-31.0.3.js"></script>
+  <script src="cmyk-convert.js"></script>
   <script src="psd-import.js"></script>
   <script src="print-images.js"></script>
   <script src="folder-link.js"></script>
@@ -770,7 +784,12 @@
         – Material Name = materials + Detail List entries in one list; the pick
           decides Function suggestions and the printed (customer-facing) name
     • Footer boxes (BP.footerFor → renderFooter) → a pure function of the option (one box per location)
+    • Page color (setPageColor in proof-page.js) → pageColor + pageColorEnd fields on the proof
+                                            (end empty = solid); inks (black/white) and the contrast
+                                            warning are derived from them (a pure function)
     • PSD/PNG/JPG import + checks (psd-import.js, ag-psd) → an import service
+    • CMYK → RGB with the file's color profile (cmyk-convert.js, lcms-wasm) → part of that import service
+                                            (npm lcms-wasm; serve lcms.wasm as an asset next to lcms.js)
     • Fit-to-page scaling (fitImages)     → a helper run after layout
     • Drag & drop reorder (sortable.js)   → Angular CDK drag-drop
     • Saved Mgmt Group / Property names   → localStorage via saved-suggestions.js

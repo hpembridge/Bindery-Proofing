@@ -515,6 +515,15 @@
     const pages = cards().map(card => {
       select(card);
       const copy = page.cloneNode(true);
+      // Where each image sits down the page (0–1), so print-images.js can fill
+      // behind transparent art with the right part of a gradient
+      const pageBox = page.getBoundingClientRect();
+      const copyFrames = copy.querySelectorAll('.proof-image__frame');
+      page.querySelectorAll('.proof-image__frame').forEach((frame, i) => {
+        const box = frame.getBoundingClientRect();
+        copyFrames[i].dataset.pageTop = ((box.top - pageBox.top) / pageBox.height).toFixed(4);
+        copyFrames[i].dataset.pageBottom = ((box.bottom - pageBox.top) / pageBox.height).toFixed(4);
+      });
       copy.removeAttribute('id');
       copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
       return copy;
@@ -556,7 +565,7 @@
   // can say which files to drop back in.
 
   const MARK = '%%BP%%';
-  const STATE_VERSION = 7;   // 2: images { label, file } + folder; 3: + modified date; 5: spec tables (Name | Function, Note); 6: tables per location; 7: + extra labels
+  const STATE_VERSION = 8;   // 2: images { label, file } + folder; 3: + modified date; 5: spec tables (Name | Function, Note); 6: tables per location; 7: + extra labels; 8: page color (was theme: light | dark)
 
   function captureState() {
     const job = readJob();
@@ -565,7 +574,8 @@
       v: STATE_VERSION,
       d: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       job,
-      theme: page.dataset.footerTheme,
+      pageColor: pageColorInput.value,
+      pageColorEnd: gradientInput.checked ? pageColorEndInput.value : '',
       options: window.BP.serializeOptions(),
       images: cards().map(card => imagesOf(card).map(i => ({
         label: i.label, file: i.file || '', modified: i.modified || 0,
@@ -637,7 +647,8 @@
     setField('customer', job.customer);
     setField('job-description', job.jobDescription);
     if (job.designer) setField('designer', job.designer);
-    setTheme(state.theme || 'light');
+    // Before version 8: a light or dark footer → the matching page color
+    setPageColor(state.pageColor || (state.theme === 'dark' ? '#292829' : '#ffffff'), state.pageColorEnd || '');
 
     // Version 5 = these spec tables (6 = split by location; a version 5
     // option comes back as one unlabeled location). Older PDFs used an
@@ -931,16 +942,59 @@
     }
   });
 
-  // Footer style
-  function setTheme(theme) {
-    page.dataset.footerTheme = theme;
-    form.querySelectorAll('.segmented__btn[data-footer-theme]').forEach(b =>
-      b.setAttribute('aria-pressed', String(b.dataset.footerTheme === theme)));
+  // Page color: one background for the whole page, or (Gradient) the page color
+  // fading to a second color at the bottom. Text is black or white, whichever
+  // contrasts more (WCAG contrast ratio): the header and labels by the page
+  // color, the footer by the bottom color. Below 7:1 (AAA) small text gets
+  // hard to read, so a warning shows by the picker with the lower ratio.
+  const INKS = { dark: '#111111', light: '#ffffff' };   // same as --proof-ink / --footer-ink in the CSS
+  const MIN_CONTRAST = 7;
+  const pageColorInput = document.getElementById('page-color');
+  const pageColorEndInput = document.getElementById('page-color-end');
+  const gradientInput = document.getElementById('page-gradient');
+  const pageColorWarning = form.querySelector('[data-page-color-warning]');
+
+  function luminance(hex) {
+    const [r, g, b] = [1, 3, 5]
+      .map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
-  form.addEventListener('click', e => {
-    const btn = e.target.closest('.segmented__btn[data-footer-theme]');
-    if (btn) setTheme(btn.dataset.footerTheme);
-  });
+
+  function contrast(a, b) {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  const isHex = color => /^#[0-9a-f]{6}$/i.test(color || '');
+  const inkFor = bg => (contrast(bg, INKS.dark) >= contrast(bg, INKS.light) ? 'dark' : 'light');
+
+  // color: the page color; end: the gradient's bottom color, or '' for solid
+  function setPageColor(color, end) {
+    const bg = isHex(color) ? color.toLowerCase() : '#ffffff';
+    const bottom = isHex(end) ? end.toLowerCase() : '';
+    const ink = inkFor(bg);
+    const footerInk = inkFor(bottom || bg);
+    const ratio = Math.min(contrast(bg, INKS[ink]), contrast(bottom || bg, INKS[footerInk]));
+
+    page.style.setProperty('--proof-bg', bg);   // dynamic value
+    if (bottom) page.style.setProperty('--proof-bg-end', bottom);   // dynamic value
+    else page.style.removeProperty('--proof-bg-end');
+    page.dataset.ink = ink;
+    page.dataset.footerInk = footerInk;
+
+    pageColorInput.value = bg;
+    gradientInput.checked = Boolean(bottom);
+    pageColorEndInput.hidden = !bottom;
+    if (bottom) pageColorEndInput.value = bottom;
+    pageColorWarning.querySelector('[data-contrast-ratio]').textContent = (Math.floor(ratio * 10) / 10).toFixed(1);
+    pageColorWarning.hidden = ratio >= MIN_CONTRAST;
+  }
+
+  const applyPageColor = () => setPageColor(pageColorInput.value, gradientInput.checked ? pageColorEndInput.value : '');
+  pageColorInput.addEventListener('input', applyPageColor);
+  pageColorEndInput.addEventListener('input', applyPageColor);
+  gradientInput.addEventListener('change', applyPageColor);
 
   // Page orientation (per option)
   form.addEventListener('click', e => {

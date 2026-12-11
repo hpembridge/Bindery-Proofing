@@ -9,9 +9,11 @@
 // Add ?fullread to the page URL to read whole files instead (for comparing).
 // Each PSD's timings are logged to the console as [psd-import]. Checks:
 //   • No flattened preview (saved without Maximize Compatibility) → refused
-//   • CMYK → let through: ag-psd converts it to RGB itself (a simple formula,
-//     no color profile; vendor file patched to allow it). Lab, Duotone,
-//     Multichannel → ag-psd refuses them, and its message is passed on
+//   • CMYK → converted to RGB with the color profile embedded in the file
+//     (cmyk-convert.js, Little CMS), matching Photoshop. With no embedded profile,
+//     or if that fails, ag-psd's simple formula is kept (shows too dark) and a
+//     warning says so. Lab, Duotone, Multichannel → ag-psd refuses them, and its
+//     message is passed on
 //   • 16/32-bit → shown, with a warning
 // Physical size comes from the file's resolution, so images keep their
 // real proportions to each other.
@@ -38,6 +40,26 @@
     const v = new DataView(buffer);
     if (buffer.byteLength < 26 || v.getUint32(0) !== 0x38425053) return null;   // "8BPS"
     return { bitsPerChannel: v.getUint16(22), colorMode: v.getUint16(24) };
+  }
+
+  // The ICC color profile embedded in the PSD (image resource 1039), or null.
+  // Image resources: length, then blocks of "8BIM" · id · padded name · size · data (padded to even).
+  function readIccProfile(buffer) {
+    const v = new DataView(buffer);
+    let at = 26;
+    at += 4 + v.getUint32(at);   // skip the color mode data
+    const end = at + 4 + v.getUint32(at);
+    at += 4;
+    while (at + 12 <= end) {
+      if (v.getUint32(at) !== 0x3842494D) return null;   // "8BIM"
+      const id = v.getUint16(at + 4);
+      at += 6 + ((v.getUint8(at + 6) + 2) & ~1);   // id + name (Pascal string, padded to even)
+      const size = v.getUint32(at);
+      at += 4;
+      if (id === 1039) return new Uint8Array(buffer, at, size);
+      at += size + (size & 1);
+    }
+    return null;
   }
 
   // Bytes start–end of the file (only those bytes are read from disk / the server)
@@ -128,6 +150,22 @@
     if (!ppi) {
       ppi = DEFAULT_PPI;
       warnings.push('No resolution saved in the file; assumed ' + DEFAULT_PPI + ' ppi, so the size may be wrong.');
+    }
+
+    // CMYK: redo ag-psd's RGB conversion with the file's own color profile
+    if (header.colorMode === 4 && psd.cmykImageData) {
+      const icc = readIccProfile(buffer);
+      if (!icc) {
+        warnings.push('No color profile in this CMYK file, so colors may look darker than print.');
+      } else {
+        try {
+          const profile = await window.CmykConvert.paint(psd.canvas, psd.cmykImageData, icc);
+          console.info('[psd-import] ' + file.name + ' · CMYK converted with ' + profile);
+        } catch (err) {
+          console.warn('[psd-import] ' + file.name + ': CMYK conversion with the file’s profile failed. (' + err.message + ')');
+          warnings.push('CMYK colors couldn’t be converted with the file’s color profile, so they may look darker than print.');
+        }
+      }
     }
 
     const url = await canvasToUrl(psd.canvas);

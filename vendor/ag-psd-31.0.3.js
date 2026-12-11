@@ -10460,6 +10460,9 @@ function readImageData(reader, psd) {
                 // Bindery Proofing patch: false (was true). Photoshop stores CMYK transparency
                 // as-is (255 = opaque); flipping it made the whole image transparent.
                 cmykToRgb(cmykImageData, imageData, false);
+                // Bindery Proofing patch: keep the raw CMYK pixels, so cmyk-convert.js can
+                // redo the RGB conversion with the file's color profile.
+                psd.cmykImageData = cmykImageData;
                 if (helpers_1.RAW_IMAGE_DATA)
                     psd.imageDataRaw = new Uint8Array(reader.view.buffer, reader.view.byteOffset + start, reader.offset - start);
             }

@@ -7,7 +7,15 @@
 //     never enlarged
 //   • the sheen painted in when the page's data-polish is on (on screen it's
 //     a CSS overlay, .proof-image__sheen)
-//   • transparent areas filled white (the page is white)
+//   • transparent areas filled with the Page color (--proof-bg on the page;
+//     with a gradient, the part of it where the image sits, from the
+//     data-page-top / data-page-bottom that Save PDF puts on each frame),
+//     with the part of the cast shadow that falls behind the art painted in
+//     when polish is on. The rest of the shadow, outside the art's box, is
+//     still the CSS one (.proof-image__shadow); both use its custom
+//     properties, so they meet without a seam.
+// Transparent formats (PNG, WebP) aren't used: Chrome stores them uncompressed
+// in the PDF, about 6× the size of the JPEG.
 // Only the pixels change. The printed size still comes from the --img-w /
 // --img-h values fitImages() set in inches, so "Shown at X%" stays exact.
 // The on-screen images are untouched.
@@ -17,7 +25,7 @@
 (function () {
   'use strict';
 
-  const PRINT_PPI = 200;       // pixels per printed inch
+  const PRINT_PPI = 300;       // pixels per printed inch
   const JPEG_QUALITY = 0.85;   // 0–1
 
   // Same as .proof-image__sheen in bindery-proofing.css: [position, rgba]
@@ -30,7 +38,71 @@
 
   const cache = new Map();     // "url|w×h|polish" → print copy URL, reused between saves
 
-  async function printCopy(url, widthIn, heightIn, polish) {
+  // The shadow's settings, read from .proof-image__shadow's custom properties
+  function shadowSettings(fig) {
+    const cs = getComputedStyle(fig.querySelector('.proof-image__shadow'));
+    const prop = name => cs.getPropertyValue(name).trim();
+    return {
+      height: parseFloat(prop('--shadow-height')),
+      angle: parseFloat(prop('--shadow-angle')) * Math.PI / 180,   // deg → radians
+      near: prop('--shadow-near'),
+      far: prop('--shadow-far'),
+      blur: parseFloat(prop('--shadow-blur')),
+    };
+  }
+
+  // Paints the cast shadow into ctx (w × h), the way the CSS draws it:
+  // the art's shape filled with the near → far gradient, squashed and slanted
+  // from the bottom center, then blurred. Drawn on a larger canvas first so the
+  // blur also takes in the shadow just outside the art's box.
+  function paintShadow(ctx, img, w, h, s) {
+    const blur = h * s.blur;
+    const pad = Math.ceil(blur * 3);
+
+    const shape = document.createElement('canvas');
+    shape.width = w;
+    shape.height = h;
+    const sctx = shape.getContext('2d');
+    const fill = sctx.createLinearGradient(0, h, 0, 0);
+    fill.addColorStop(0, s.near);
+    fill.addColorStop(1, s.far);
+    sctx.fillStyle = fill;
+    sctx.fillRect(0, 0, w, h);
+    sctx.globalCompositeOperation = 'destination-in';   // keep it only where the art is
+    sctx.drawImage(img, 0, 0, w, h);
+
+    const cast = document.createElement('canvas');
+    cast.width = w + 2 * pad;
+    cast.height = h + 2 * pad;
+    const cctx = cast.getContext('2d');
+    // skewX(angle) scaleY(height) around the bottom center, shifted by pad
+    const k = Math.tan(s.angle) * s.height;
+    cctx.setTransform(1, 0, k, s.height, pad - k * h, pad + h * (1 - s.height));
+    cctx.drawImage(shape, 0, 0);
+
+    ctx.save();
+    ctx.filter = 'blur(' + blur + 'px)';
+    ctx.drawImage(cast, -pad, -pad);
+    ctx.restore();
+  }
+
+  // The page's background as the image's canvas sees it. Solid: the color.
+  // Gradient: the page's gradient, laid over the whole page's height in this
+  // canvas's coordinates, so the image gets the part behind it.
+  function backgroundFill(ctx, h, bg) {
+    if (!bg.end) return bg.top;
+    const span = bg.pageBottom - bg.pageTop;
+    if (!(span > 0)) return bg.top;
+    const y0 = -bg.pageTop / span * h;          // the page's top edge
+    const y1 = (1 - bg.pageTop) / span * h;     // the page's bottom edge
+    const fill = ctx.createLinearGradient(0, y0, 0, y1);
+    fill.addColorStop(0, bg.top);
+    fill.addColorStop(bg.fadeStart, bg.top);
+    fill.addColorStop(1, bg.end);
+    return fill;
+  }
+
+  async function printCopy(url, widthIn, heightIn, polish, bg, shadow) {
     const img = new Image();
     img.src = url;
     await img.decode();
@@ -57,9 +129,10 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    // White behind (JPEG has no transparency; the page is white)
+    // Behind the art: the cast shadow (polish on), then the Page color (JPEG has no transparency)
     ctx.globalCompositeOperation = 'destination-over';
-    ctx.fillStyle = '#ffffff';
+    if (shadow) paintShadow(ctx, img, w, h, shadow);
+    ctx.fillStyle = backgroundFill(ctx, h, bg);
     ctx.fillRect(0, 0, w, h);
 
     const jpeg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
@@ -79,8 +152,18 @@
 
       const page = img.closest('.proof-page');
       const polish = !page || page.dataset.polish !== 'off';
-      const key = url + '|' + widthIn + '×' + heightIn + '|' + polish;
-      if (!cache.has(key)) cache.set(key, printCopy(url, widthIn, heightIn, polish).catch(() => url));
+      const frame = img.closest('.proof-image__frame');
+      const pageStyle = page ? getComputedStyle(page) : null;
+      const bg = {
+        top: (page && page.style.getPropertyValue('--proof-bg')) || '#ffffff',
+        end: (page && page.style.getPropertyValue('--proof-bg-end')) || '',
+        fadeStart: pageStyle ? parseFloat(pageStyle.getPropertyValue('--proof-fade-start')) / 100 || 0.6 : 0.6,
+        pageTop: parseFloat(frame.dataset.pageTop) || 0,
+        pageBottom: parseFloat(frame.dataset.pageBottom) || 1,
+      };
+      const key = url + '|' + widthIn + '×' + heightIn + '|' + polish + '|' + JSON.stringify(bg);
+      const shadow = polish ? shadowSettings(fig) : null;
+      if (!cache.has(key)) cache.set(key, printCopy(url, widthIn, heightIn, polish, bg, shadow).catch(() => url));
       img.src = await cache.get(key);
     }));
   }

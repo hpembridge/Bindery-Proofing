@@ -18,7 +18,7 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 ## Using it
 
 - **Job details (above the canvas):** Job Number, Management Group, Property Name and Job Name. They apply to every page and print in the running header. **Link folder** starts the row and **Save PDF** ends it.
-- **Top bar:** Light footer / Dark footer, Polished / Flat (the shadow and sheen on the art; Flat by default, remembered in this browser, and the PDF follows it), Designer (remembered in this browser) and Settings.
+- **Top bar:** Page color, Polished / Flat (the shadow and sheen on the art; Flat by default, remembered in this browser, and the PDF follows it), Designer (remembered in this browser) and Settings.
 - **Pages (left):** one page per option. Click a page to show it. Use **+** to add a page, the hover buttons to duplicate or delete it, and the grip to drag pages into a new order. Options are renumbered to match.
 - **Canvas (middle):** the selected page, scaled to fit the window.
   - **17 × 11 / 11 × 17** (canvas toolbar) sets that option's page to landscape or portrait. Each option has its own, so one PDF can mix both (11 × 17 suits tall, skinny menus with a short footer).
@@ -26,14 +26,14 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
   - Drop PSD files onto it, or use **Add images**. PNG and JPG work too.
   - All images on a page are scaled by the same amount, so they keep their real proportions. Each one is labeled "Shown at X%".
   - The % is a tidy number at or below the largest that fits above the footer (never above 100%): rounded down to a multiple of 5. For example, if 58% fits it uses 55%; if 38% fits it uses 35%.
-  - Click an image's label (Cover, Interior…) to rename it: type, or pick from the suggestions (the `location_labels` tab). It defaults to the file name.
-  - Each image gets a little polish: a soft cast shadow falling to its lower left, and a sheen over the art (a touch lighter at the top, darker at the bottom; only where the art is, so transparent corners stay clean). Turn both off with **Flat** in the top bar. The shadow starts a little way under the image, so its blurred edge is hidden (no light halo), and only the part outside shows, so the printed size and "Shown at X%" don't change. Shadow: `.proof-image__shadow`; sheen: `.proof-image__sheen`, with the same gradient stops as `SHEEN_STOPS` in `print-images.js`, which paints the sheen into the PDF's copy of the art.
+  - Click an image's label (Cover, Interior…) to rename it: type, or pick from the suggestions (the `location_labels` tab). It defaults to the file name. Labels are centered over the image, except on an image with extra labels, where the first label stays at the left edge.
+  - Each image gets a little polish: a soft cast shadow falling to its lower left, and a sheen over the art (a touch lighter at the top, darker at the bottom). Both follow the art's shape, so a round coaster casts a round shadow and transparent corners stay clean. Turn both off with **Flat** in the top bar. The shadow is the art's outline squashed onto the "floor", slanted left, faded and blurred; it sits under the image and only the part outside shows, so the printed size and "Shown at X%" don't change. Shadow: `.proof-image__shadow` (length, slant and darkness are custom properties at the top of the rule); sheen: `.proof-image__sheen`, with the same gradient stops as `SHEEN_STOPS` in `print-images.js`, which paints the sheen into the PDF's copy of the art.
   - Hover an image to drag it into a new order or remove it.
   - **Add label** (hover an image) adds another label to the same image, for files that hold more than one part (Exterior and Interior side by side). It works like another image: it gets its own location form in the drawer and its own footer box. Drag its grip left or right to place it over its part of the art (or focus the grip and use the arrow keys: 1% a step, Shift for 10%). Its ✕ removes the label and its specs. Labels are kept inside the image's width, and their forms and footer boxes follow them left to right. The labels, and where they sit, are saved in the PDF and come back when the image does.
 - **Running header:** the job info prints in one line across the top of every page, plus "Option N" on the right when there's more than one option.
-- **Footer:** fills in live. One box per image (location) that has specs, with the image's label above it (EXTERIOR, INTERIOR…) and Material, Inserts, Decoration and Other columns inside, split by thin rules (empty columns and boxes are left out). Boxes sit side by side and wrap to a new row when there's no room. **Light footer / Dark footer** in the top bar switches between the two styles.
+- **Footer:** fills in live. One box per image (location) that has specs, with the image's label above it (EXTERIOR, INTERIOR…) and Material, Inserts, Decoration and Other columns inside, split by thin rules (empty columns and boxes are left out). Boxes sit side by side and wrap to a new row when there's no room. **Page color** in the top bar sets the background of the whole page (art area and footer); white by default. Check **Gradient** to pick a second color: the page color holds to 60% of the way down (`--proof-fade-start`), then fades to it at the bottom, like a floor. The footer's text and logo then follow the bottom color, and the contrast check covers both. A gray behind very dark art keeps it from looking darker than it is. Text, rules and the logo turn black or white, whichever has more contrast with the color (WCAG contrast ratio). If even that is below 7:1 (WCAG AAA; mid grays and saturated mid-tones), a warning next to the picker shows the ratio, since the footer text is small. The PDF uses the same color, including behind transparent art.
 - **Edit option** (or hover the footer and click **Edit**) opens that option's specs in a drawer on the right, so the page stays in view. Each image gets its own set of specs there. See [The option editor](#the-option-editor).
-- **Save PDF** (at the end of the job details): saves every option as one multi-page PDF, one page per option (17 × 11 or 11 × 17) in Pages-panel order, with no margins. It uses the print dialog like the MCS does: choose **Save as PDF**. The file name is filled in as `<job number> Proof`. To keep the PDF small enough to email (under 20 MB), the art in the PDF is a JPEG resampled to 200 ppi at its printed size (`print-images.js`; `PRINT_PPI` and `JPEG_QUALITY` are at the top). Only the pixels change, so the printed size and "Shown at X%" stay exact. The art on screen is left at full resolution.
+- **Save PDF** (at the end of the job details): saves every option as one multi-page PDF, one page per option (17 × 11 or 11 × 17) in Pages-panel order, with no margins. It uses the print dialog like the MCS does: choose **Save as PDF**. The file name is filled in as `<job number> Proof`. To keep the PDF small enough to email (under 20 MB), the art in the PDF is a JPEG resampled to 300 ppi at its printed size (`print-images.js`; `PRINT_PPI` and `JPEG_QUALITY` are at the top). Only the pixels change, so the printed size and "Shown at X%" stay exact. The art on screen is left at full resolution.
 
 ### Image files
 
@@ -42,13 +42,19 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 | RGB PSD (8-bit) | Added. Only the flattened preview stored in the PSD is read, so it's quick even for big files. The layer data is skipped without being read at all (see [Reading from the file server](#reading-from-the-file-server)). Its size comes from the PSD's resolution. |
 | 16/32-bit PSD | Added, with a note that it's shown at 8-bit. |
 | PSD saved without **Maximize Compatibility** | Not added. The file has no flattened preview, and a message says to re-save it with that option on or to export a PNG. |
-| CMYK PSD (8-bit) | Added. ag-psd converts the colors to RGB with a simple formula (no color profile), so they won't match print: pure cyan shows as a bright `#00FFFF`, for example. Transparency is kept (a PSD with no Background layer stores it as a 5th channel that Photoshop's Channels panel doesn't show), and any other extra channels are ignored. 16-bit CMYK isn't supported by ag-psd and shows its error. |
+| CMYK PSD (8-bit) | Added. Colors are converted to RGB with the color profile embedded in the file (see "CMYK colors" below), so they match what Photoshop shows. With no embedded profile, ag-psd's simple formula is used instead and a warning says colors may look darker than print. Transparency is kept (a PSD with no Background layer stores it as a 5th channel that Photoshop's Channels panel doesn't show), and any other extra channels are ignored. 16-bit CMYK isn't supported by ag-psd and shows its error. |
 | Lab, Duotone or Multichannel PSD | Not added. ag-psd can't read them; its message is shown. |
 | PNG / JPG | Added. Browsers can't read their resolution, so 300 ppi is assumed (no message). If it's different, put the resolution in the file name, e.g. `cover@150.png`. |
 
 Images are kept only until the page is reloaded. A [linked folder](#linking-the-proofs-folder) can bring them back.
 
-PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kept in the repo so the tool works offline and doesn't change unexpectedly. Four places are patched (search for "Bindery Proofing patch"): CMYK is added to `supportedColorModes` (ag-psd has the CMYK → RGB conversion but refused CMYK files before reaching it); CMYK files with more than 4 channels are read, skipping the extras; CMYK transparency is no longer flipped (it made those images fully transparent); and `readPsd` takes a `globalAlpha` option, so transparency still works when the layer section is skipped. Re-apply the patches if the file is ever updated.
+PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kept in the repo so the tool works offline and doesn't change unexpectedly. Five places are patched (search for "Bindery Proofing patch"): CMYK is added to `supportedColorModes` (ag-psd has the CMYK → RGB conversion but refused CMYK files before reaching it); CMYK files with more than 4 channels are read, skipping the extras; CMYK transparency is no longer flipped (it made those images fully transparent); `readPsd` takes a `globalAlpha` option, so transparency still works when the layer section is skipped; and the raw CMYK pixels are kept on the result (`psd.cmykImageData`) for `cmyk-convert.js`. Re-apply the patches if the file is ever updated.
+
+### CMYK colors
+
+ag-psd's own CMYK → RGB step is a simple formula with no color profile. Rich, heavy-ink colors come out far too dark with it. So `cmyk-convert.js` redoes that step with **Little CMS**, the open-source color engine, compiled to WebAssembly (**lcms-wasm**, MIT license, `vendor/lcms-wasm-1.0.5/`): from the profile embedded in the PSD to sRGB, relative colorimetric with black point compensation, which are Photoshop's defaults. `lcms.js` loads `lcms.wasm` from its own folder, and only the first time a CMYK file is added. The console logs the profile used, e.g. `[psd-import] cover.psd · CMYK converted with U.S. Web Coated (SWOP) v2`.
+
+If a CMYK file has no embedded profile, or the conversion fails, the formula's version is kept and the image gets a warning. Mac Quick Look previews CMYK files without black point compensation, so they look a bit lighter there than in Photoshop and this tool.
 
 ### Reading from the file server
 
@@ -108,6 +114,7 @@ A toast at the bottom of the window shows where the lists came from. It fades ou
 | `bindery-proofing.css` | All styles, in component order |
 | `proof-page.js` | Pages panel, canvas, image fitting, footer, Edit drawer, Save PDF |
 | `psd-import.js` | Reads PSD/PNG/JPG files and checks them |
+| `cmyk-convert.js` | Converts CMYK PSDs to RGB with their color profile (Little CMS) |
 | `folder-link.js` | Links the proof's art folder for this session (Chrome/Edge only) |
 | `bindery-proofing.js` | The option editor: one location form per image (each with the four tables and their empty last row), the material Name list, footer content |
 | `combobox.js` | Type-ahead fields |
@@ -115,7 +122,7 @@ A toast at the bottom of the window shows where the lists came from. It fades ou
 | `sortable.js` | Drag & drop reordering (pages, images, table rows) |
 | `saved-suggestions.js` | Remembers Management Group / Property Name in this browser + Settings |
 | `sheet-config.js`, `sheet-data.js` | Google Sheet ID and loader (stands in for a real API) |
-| `vendor/` | ag-psd (one line patched for CMYK) and its license |
+| `vendor/` | ag-psd (patched for CMYK) and lcms-wasm (Little CMS), each with its license |
 | `assets/` | Footer logos |
 | `data/` | CSV snapshots of the sheet |
 | `proof-footer.js` | **No longer used** (the old footer-only version). Safe to delete. |
@@ -128,7 +135,7 @@ A toast at the bottom of the window shows where the lists came from. It fades ou
 
 ## Reloading a saved proof
 
-Like the MCS, **Save PDF** writes the proof's data into the PDF as tiny white text on the first page, between `%%BP%%` marks. That covers the job fields, footer style, and every option's orientation, image layout and location forms (each with its label, image file name and tables). PDFs saved before specs were split by image come back with one **Specs** form per option, which the first image takes over. PDFs saved with an earlier editor reload their job details and images, but not their specs; a message says so.
+Like the MCS, **Save PDF** writes the proof's data into the PDF as tiny white text on the first page, between `%%BP%%` marks. That covers the job fields, page color, and every option's orientation, image layout and location forms (each with its label, image file name and tables). PDFs saved before specs were split by image come back with one **Specs** form per option, which the first image takes over. PDFs saved with an earlier editor reload their job details and images, but not their specs; a message says so.
 
 Location forms come back before their images do. Until an image is back on the page, its form shows "Image not added: cover.psd" and a ✕ to remove it; its specs still print. When the image comes back (from the linked folder, or dropped in by hand), the form is matched to it by file name. **Drop that PDF anywhere on the tool** to reload it. The PDF is read with pdf.js, the same version the MCS loads from cdnjs. If you already have work open, it asks before replacing it.
 
