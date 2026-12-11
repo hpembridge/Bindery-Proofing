@@ -123,9 +123,23 @@
           <label class="job-details__label" for="job-description">Job Name</label>
           <input class="field" id="job-description" name="jobDescription" type="text" />
         </div>
-        <button type="button" class="button-save job-details__save" data-action="save-pdf">
-          <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Save PDF
-        </button>
+        <!-- SaveSplitButton: Save Proof (main), or Save Production Art from the menu.
+             The menu opens below; Escape or a click outside closes it (proof-page.js) -->
+        <div class="split-button job-details__save" data-split-button>
+          <button type="button" class="button-save split-button__main" data-action="save-proof">
+            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Save Proof
+          </button>
+          <button type="button" class="button-save split-button__toggle" data-action="save-menu-toggle"
+            aria-haspopup="menu" aria-expanded="false" aria-controls="save-menu" aria-label="More save options">
+            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <ul class="split-button__menu" id="save-menu" role="menu" hidden>
+            <li role="none">
+              <button type="button" class="split-button__item" role="menuitem" data-action="save-production-art">Save Production Art</button>
+            </li>
+          </ul>
+        </div>
+        <!-- /SaveSplitButton -->
       </section>
 
       <div class="canvas__toolbar">
@@ -340,7 +354,7 @@
   </form>
 
   <!-- PrintPages — filled with one copy of the proof page per option just
-       before printing, so Save PDF makes a single multi-page PDF -->
+       before printing, so Save Proof / Save Production Art make a single multi-page PDF -->
   <div class="print-pages" id="print-pages" aria-hidden="true"></div>
 
 
@@ -587,6 +601,13 @@
     </div>
   </template>
 
+  <!-- ProductionGroup (Save Production Art only): holds the images after the first,
+       side by side or stacked (data-layout: row | column), scaled together into the
+       space the first image leaves -->
+  <template id="tpl-production-group">
+    <div class="proof-page__art-group" data-layout="row"></div>
+  </template>
+
   <!-- FooterBox: one per location (EXTERIOR, INTERIOR…), holding up to four sections.
        The label is hidden when the location has none (no images on the page yet). -->
   <template id="tpl-footer-box">
@@ -754,11 +775,13 @@
     App shell         → form.app                     → .app (grid: job bar / pages / canvas / drawer)
     JobBar            → header.job-bar (title, footer style, designer, settings) → .job-bar, .segmented
     DataSourceStatus  → div.data-status (toast, bottom of the window) → .data-status
-    JobDetails        → section.job-details (above the canvas toolbar; Link folder, job fields, Save PDF) → .job-details, .field, .button-save
+    JobDetails        → section.job-details (above the canvas toolbar; Link folder, job fields, Save split button) → .job-details, .field
+    SaveSplitButton   → div.split-button (Save Proof + menu with Save Production Art) → .split-button, .button-save
     FolderLink        → div.folder-link (inside JobDetails; states via data-state) → .folder-link, .button-secondary
     SettingsDialog    → dialog#settings-dialog + #tpl-saved-item → .settings-dialog, .saved-list
     PagesPanel        → nav.pages-panel + #tpl-page-item (incl. PageFlags: art changed / not in folder) → .pages-panel, .page-item
     Canvas            → main.canvas (toolbar: page name, orientation, image layout, Edit option, Add images; notices; stage) → .canvas, .notices
+    ProductionGroup   → #tpl-production-group (Save Production Art pages only) → .proof-page__art-group
     ProofPage         → article.proof-page (17 x 11 in, or 11 x 17 with data-orientation="portrait";
                         images stacked with data-layout="column"; this is the PDF) → .proof-page
     ProofHeader       → header.proof-header (running header: job info) → .proof-header
@@ -793,7 +816,14 @@
     • Fit-to-page scaling (fitImages)     → a helper run after layout
     • Drag & drop reorder (sortable.js)   → Angular CDK drag-drop
     • Saved Mgmt Group / Property names   → localStorage via saved-suggestions.js
-    • Save PDF (window.print, @page 17in 11in; named @page portrait for 11 x 17 pages) → same approach as the MCS
+    • Save Proof (window.print, @page 17in 11in; named @page portrait for 11 x 17 pages) → same approach as the MCS
+    • Save Production Art (saveProductionArt / planProduction in proof-page.js) → same print approach, one page per
+        option (.proof-page--production: header + labeled images, no footer, always white). The layout is a pure function:
+        all images at 100% on one page if they fit; otherwise the first image at 100% (or as large as fits)
+        and the rest scaled together into the space left (#tpl-production-group), in whichever of
+        17 x 11 / 11 x 17 fits best. If the rest would print under 80%, they get a second page instead.
+        A scaled-down first image gets .proof-image__scale--reduced (bold, yellow highlight).
+    • Save split button menu (open/close, Escape, outside click) → a menu component (e.g. CDK Menu)
     • Page orientation per option (data-orientation on the option card) → an orientation field on each option
     • Image layout per option (data-layout on the option card: row | column) → a layout field on each option
     • Folder link (folder-link.js, File System Access API, Chrome/Edge only; not remembered)

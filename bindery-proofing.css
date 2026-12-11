@@ -34,6 +34,7 @@
   --amber-300:   #fcd34d;
   --amber-500:   #f59e0b;
   --amber-700:   #b45309;
+  --yellow-300:  #fde047;
 
   /* Semantic */
   --page-bg:       var(--gray-50);
@@ -771,13 +772,14 @@ body {
 .folder-link[data-state="none"] > :not(.folder-link__add),
 .folder-link[data-state="linked"] .folder-link__add { display: none; }
 
-/* Save PDF: last in the row, same height as the fields
-   (.job-details prefix so it beats the 32px in .button-save, defined later) */
+/* Save split button: last in the row, same height as the fields
+   (two classes so it beats the 32px in .button-save, defined later) */
 .job-details .job-details__save {
   flex: none;
-  height: var(--field-height);
   margin-left: auto;
 }
+
+.job-details__save .button-save { height: var(--field-height); }
 
 .job-details__label {
   font-size: var(--text-xs);
@@ -1003,7 +1005,7 @@ body {
 
 .canvas__orientation { margin-left: auto; }   /* orientation, Edit option and Add images sit on the right */
 
-/* Shared buttons: .button-secondary (Add images, Edit option, Link folder…) and .button-save (Save PDF) */
+/* Shared buttons: .button-secondary (Add images, Edit option, Link folder…) and .button-save (Save Proof) */
 .button-secondary,
 .button-save {
   display: inline-flex;
@@ -1026,7 +1028,7 @@ body {
 .button-secondary:focus-within,
 .button-save:focus-visible { outline: none; box-shadow: var(--ring); }
 
-/* Primary button: Save PDF */
+/* Primary button: Save Proof */
 .button-save {
   border-color: var(--accent-600);
   background: var(--accent-600);
@@ -1034,6 +1036,62 @@ body {
 }
 
 .button-save:hover { background: var(--accent-700); color: #ffffff; }
+
+/* ── SaveSplitButton: Save Proof + a menu (Save Production Art) ── */
+
+.split-button {
+  position: relative;
+  display: inline-flex;
+}
+
+.split-button__main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.split-button__toggle {
+  padding: 0 var(--space-3);
+  border-left-color: var(--accent-700);   /* divider between the two halves */
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.split-button__toggle[aria-expanded="true"] { background: var(--accent-700); }
+
+.split-button__menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.split-button__menu[hidden] { display: none; }
+
+.split-button__item {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--gray-700);
+  cursor: pointer;
+}
+
+.split-button__item:hover,
+.split-button__item:focus-visible { outline: none; background: var(--accent-50); color: var(--accent-700); }
 
 /* Stage centers the scaled page; it's also the drop target */
 .canvas__stage {
@@ -1225,6 +1283,8 @@ body {
   --proof-bg-end: var(--proof-bg);   /* Gradient's bottom color (set inline); same = solid */
   --proof-fade-start: 60%;           /* the page color holds to here, then fades */
   --proof-ink: #111111;  /* black text; white on dark page colors (below) */
+  --art-gap-x: 0.6in;    /* between images side by side (Save Production Art reads these) */
+  --art-gap-y: 0.35in;   /* between stacked images */
   background: linear-gradient(to bottom, var(--proof-bg) var(--proof-fade-start), var(--proof-bg-end));
   color: var(--proof-ink);
   font-family: var(--font-sans);
@@ -1247,7 +1307,7 @@ body {
 /* Stacked images (proof-page.js sets data-layout): top to bottom, e.g. a book that opens vertically */
 .proof-page[data-layout="column"] .proof-page__art {
   flex-direction: column;
-  row-gap: 0.35in;
+  row-gap: var(--art-gap-y);
 }
 
 /* Running header: Mgmt Group / Property Name on the left,
@@ -1295,9 +1355,26 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6in;
+  gap: var(--art-gap-x);
   padding: 0.35in 0.75in 0.4in;
 }
+
+/* Production art (Save Production Art): header and labeled images only.
+   No footer, so the art area runs to the bottom margin. */
+.proof-page--production .proof-footer { display: none; }
+
+/* ProductionGroup: the images after the first, scaled together into the
+   space the first one leaves (proof-page.js sets data-layout) */
+.proof-page__art-group {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--art-gap-x);
+  row-gap: var(--art-gap-y);
+}
+
+.proof-page__art-group[data-layout="column"] { flex-direction: column; }
 
 .proof-page__empty {
   position: absolute;
@@ -1506,6 +1583,17 @@ body {
   color: color-mix(in srgb, var(--proof-ink) 85%, var(--proof-bg));
 }
 
+/* Production art: the first image had to be scaled down below 100%.
+   No vertical padding, so the line keeps the height the layout measured. */
+.proof-image__scale--reduced {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0 4pt;
+  background: var(--yellow-300);
+  font-weight: 700;
+  color: #111111;   /* dark on yellow, whatever the page color */
+}
+
 /* Screen-only controls over the image */
 .proof-image__controls {
   position: absolute;
@@ -1705,6 +1793,17 @@ body {
 
 /* Copies of the proof page for printing; never shown on screen */
 .print-pages { display: none; }
+
+/* Laid out off screen for a moment so Save Production Art can measure where
+   each image lands on its page (for print-images.js's gradient fill) */
+.print-pages.is-measuring {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 
 /* Hidden proof data (see proof-page.js). Not shown on screen; in the PDF it's
    tiny white text along the top, under the header, that pdf.js can read back. */

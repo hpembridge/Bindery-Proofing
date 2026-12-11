@@ -17,7 +17,7 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 
 ## Using it
 
-- **Job details (above the canvas):** Job Number, Management Group, Property Name and Job Name. They apply to every page and print in the running header. **Link folder** starts the row and **Save PDF** ends it.
+- **Job details (above the canvas):** Job Number, Management Group, Property Name and Job Name. They apply to every page and print in the running header. **Link folder** starts the row and the **Save Proof** split button ends it.
 - **Top bar:** Page color, Polished / Flat (the shadow and sheen on the art; Flat by default, remembered in this browser, and the PDF follows it), Designer (remembered in this browser) and Settings.
 - **Pages (left):** one page per option. Click a page to show it. Use **+** to add a page, the hover buttons to duplicate or delete it, and the grip to drag pages into a new order. Options are renumbered to match.
 - **Canvas (middle):** the selected page, scaled to fit the window.
@@ -33,7 +33,13 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 - **Running header:** the job info prints in one line across the top of every page, plus "Option N" on the right when there's more than one option.
 - **Footer:** fills in live. One box per image (location) that has specs, with the image's label above it (EXTERIOR, INTERIOR…) and Material, Inserts, Decoration and Other columns inside, split by thin rules (empty columns and boxes are left out). Boxes sit side by side and wrap to a new row when there's no room. **Page color** in the top bar sets the background of the whole page (art area and footer); white by default. Check **Gradient** to pick a second color: the page color holds to 60% of the way down (`--proof-fade-start`), then fades to it at the bottom, like a floor. The footer's text and logo then follow the bottom color, and the contrast check covers both. A gray behind very dark art keeps it from looking darker than it is. Text, rules and the logo turn black or white, whichever has more contrast with the color (WCAG contrast ratio). If even that is below 7:1 (WCAG AAA; mid grays and saturated mid-tones), a warning next to the picker shows the ratio, since the footer text is small. The PDF uses the same color, including behind transparent art.
 - **Edit option** (or hover the footer and click **Edit**) opens that option's specs in a drawer on the right, so the page stays in view. Each image gets its own set of specs there. See [The option editor](#the-option-editor).
-- **Save PDF** (at the end of the job details): saves every option as one multi-page PDF, one page per option (17 × 11 or 11 × 17) in Pages-panel order, with no margins. It uses the print dialog like the MCS does: choose **Save as PDF**. The file name is filled in as `<job number> Proof`. To keep the PDF small enough to email (under 20 MB), the art in the PDF is a JPEG resampled to 300 ppi at its printed size (`print-images.js`; `PRINT_PPI` and `JPEG_QUALITY` are at the top). Only the pixels change, so the printed size and "Shown at X%" stay exact. The art on screen is left at full resolution.
+- **Save Proof** (at the end of the job details): saves every option as one multi-page PDF, one page per option (17 × 11 or 11 × 17) in Pages-panel order, with no margins. It uses the print dialog like the MCS does: choose **Save as PDF**. The file name is filled in as `<job number> Rendering`. To keep the PDF small enough to email (under 20 MB), the art in the PDF is a JPEG resampled to 300 ppi at its printed size (`print-images.js`; `PRINT_PPI` and `JPEG_QUALITY` are at the top). Only the pixels change, so the printed size and "Shown at X%" stay exact. The art on screen is left at full resolution.
+- **Save Production Art** (the arrow next to Save Proof): one page per option that has images, with the running header and the labeled images (and their "Shown at X%"), no footer and no mockup polish, always on a white background (whatever the Page color). If the first image has to be scaled down, its "Shown at X%" is bold on a yellow highlight. The file name is `<job number> Production Art`. For each option:
+  - If every image fits on one page at 100% (17 × 11 or 11 × 17, side by side or stacked), that's the page.
+  - Otherwise the first image prints at 100%, or as large as fits if it's bigger than the art area, and the rest are scaled together, as large as possible, into the space it leaves (beside it or below it).
+  - The orientation is whichever fits the first image larger, then the rest larger.
+  - If the rest would print below 80% that way (`MIN_SHARED_PCT` in `proof-page.js`), they go on a second page instead.
+  - Production art doesn't embed proof data or clear the page flags; only Save Proof does.
 
 ### Image files
 
@@ -112,7 +118,7 @@ A toast at the bottom of the window shows where the lists came from. It fades ou
 |---|---|
 | `index.html` | All markup, plus the `<template>`s for pages, images, the footer boxes, location forms, table rows and option cards |
 | `bindery-proofing.css` | All styles, in component order |
-| `proof-page.js` | Pages panel, canvas, image fitting, footer, Edit drawer, Save PDF |
+| `proof-page.js` | Pages panel, canvas, image fitting, footer, Edit drawer, Save Proof, Save Production Art |
 | `psd-import.js` | Reads PSD/PNG/JPG files and checks them |
 | `cmyk-convert.js` | Converts CMYK PSDs to RGB with their color profile (Little CMS) |
 | `folder-link.js` | Links the proof's art folder for this session (Chrome/Edge only) |
@@ -135,7 +141,7 @@ A toast at the bottom of the window shows where the lists came from. It fades ou
 
 ## Reloading a saved proof
 
-Like the MCS, **Save PDF** writes the proof's data into the PDF as tiny white text on the first page, between `%%BP%%` marks. That covers the job fields, page color, and every option's orientation, image layout and location forms (each with its label, image file name and tables). PDFs saved before specs were split by image come back with one **Specs** form per option, which the first image takes over. PDFs saved with an earlier editor reload their job details and images, but not their specs; a message says so.
+Like the MCS, **Save Proof** writes the proof's data into the PDF as tiny white text on the first page, between `%%BP%%` marks. That covers the job fields, page color, and every option's orientation, image layout and location forms (each with its label, image file name and tables). PDFs saved before specs were split by image come back with one **Specs** form per option, which the first image takes over. PDFs saved with an earlier editor reload their job details and images, but not their specs; a message says so.
 
 Location forms come back before their images do. Until an image is back on the page, its form shows "Image not added: cover.psd" and a ✕ to remove it; its specs still print. When the image comes back (from the linked folder, or dropped in by hand), the form is matched to it by file name. **Drop that PDF anywhere on the tool** to reload it. The PDF is read with pdf.js, the same version the MCS loads from cdnjs. If you already have work open, it asks before replacing it.
 
@@ -166,6 +172,6 @@ Each image's **last-modified date** is saved in the PDF. When the images come ba
 
 The badges sit in the top-left corner of the page's thumbnail. Hover one to see which files.
 
-Clicking a message's button, or its ✕, closes the message and clears that badge. **Save PDF** also clears all badges, since the new PDF is the new starting point. Dropping a missing file in by hand keeps its original label.
+Clicking a message's button, or its ✕, closes the message and clears that badge. **Save Proof** also clears all badges, since the new PDF is the new starting point. Dropping a missing file in by hand keeps its original label.
 
 PDFs saved before dates were added can't be compared, so they never show the Art changed flag.

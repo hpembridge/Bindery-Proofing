@@ -1,4 +1,4 @@
-// ── Print images: smaller copies of the art for Save PDF ──
+// ── Print images: smaller copies of the art for Save Proof / Save Production Art ──
 // On screen the art is the full-resolution PNG from psd-import.js. Chrome puts
 // PNGs into the PDF losslessly, which is what pushed proofs past the 20 MB
 // email limit. Just before printing, each image in #print-pages is swapped
@@ -9,7 +9,7 @@
 //     a CSS overlay, .proof-image__sheen)
 //   • transparent areas filled with the Page color (--proof-bg on the page;
 //     with a gradient, the part of it where the image sits, from the
-//     data-page-top / data-page-bottom that Save PDF puts on each frame),
+//     data-page-top / data-page-bottom that Save Proof / Save Production Art put on each frame),
 //     with the part of the cast shadow that falls behind the art painted in
 //     when polish is on. The rest of the shadow, outside the art's box, is
 //     still the CSS one (.proof-image__shadow); both use its custom
@@ -20,7 +20,7 @@
 // --img-h values fitImages() set in inches, so "Shown at X%" stays exact.
 // The on-screen images are untouched.
 //
-// In Angular: a small service called by the Save PDF handler.
+// In Angular: a small service called by the Save Proof and Save Production Art handlers.
 
 (function () {
   'use strict';

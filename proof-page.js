@@ -1,4 +1,4 @@
-// ── Proof page: pages panel, 17 x 11 canvas, images, footer, Save PDF ──
+// ── Proof page: pages panel, 17 x 11 canvas, images, footer, Save Proof / Production Art ──
 // Each option is one page. This file:
 //   • lists the options in the Pages panel (select, add, duplicate, delete, reorder)
 //   • shows the selected option on the 17 x 11 canvas, scaled to fit the window
@@ -8,7 +8,8 @@
 //   • opens the option's spec tables in the Edit drawer (the page stays in view)
 //   • keeps each option's location forms (one per image, plus one per extra
 //     label) in step with its images
-//   • saves the page as a 17 x 11 PDF (window.print, like the MCS)
+//   • saves the proof as a 17 x 11 PDF (window.print, like the MCS), or
+//     production art: header + labeled images, first image at 100%
 //   • links the proof's art folder (folder-link.js) so images can be found
 //     again by file name after a reload, and flags options whose art changed
 //     (or is missing) since the proof was saved
@@ -504,13 +505,12 @@
   }
 
 
-  // ══ Save PDF (every option, one 17 x 11 page each) ═══════════════
+  // ══ Save Proof (every option, one 17 x 11 page each) ═════════════
   // Each option is shown on the canvas in turn and a copy of the finished
   // page goes into #print-pages; then the print dialog saves them all as
   // one PDF. The option you were on is put back afterwards.
 
-  async function savePdf() {
-    const printPages = document.getElementById('print-pages');
+  async function saveProof() {
     const current = selected;
     const pages = cards().map(card => {
       select(card);
@@ -524,14 +524,26 @@
         copyFrames[i].dataset.pageTop = ((box.top - pageBox.top) / pageBox.height).toFixed(4);
         copyFrames[i].dataset.pageBottom = ((box.bottom - pageBox.top) / pageBox.height).toFixed(4);
       });
-      copy.removeAttribute('id');
-      copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-      return copy;
+      return stripIds(copy);
     });
     select(current);
     pages.forEach(p => { p.querySelector('[data-state-embed]').textContent = ''; });
     if (pages[0]) pages[0].querySelector('[data-state-embed]').textContent = MARK + encodeState(captureState()) + MARK;
     resetBaselines();   // the saved dates are the new "last seen"
+    await printAll(pages, 'Rendering');
+  }
+
+  function stripIds(copy) {
+    copy.removeAttribute('id');
+    copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    return copy;
+  }
+
+  // Shared by both saves: put the pages in #print-pages, swap in print-sized
+  // art, then open the print dialog. The PDF's file name is
+  // "<job number> <suffix>".
+  async function printAll(pages, suffix) {
+    const printPages = document.getElementById('print-pages');
     printPages.replaceChildren(...pages);
 
     // Swap the full-size art for print-sized JPEGs (print-images.js) to keep the PDF small
@@ -544,7 +556,7 @@
 
     const job = val(form, '#job-number');
     const originalTitle = document.title;
-    document.title = (job ? job + ' ' : '') + 'Proof';   // = the PDF's file name
+    document.title = (job ? job + ' ' : '') + suffix;   // = the PDF's file name
     document.body.classList.add('is-printing');
     window.addEventListener('afterprint', function cleanup() {
       window.removeEventListener('afterprint', cleanup);
@@ -556,8 +568,205 @@
   }
 
 
+  // ══ Save Production Art ══════════════════════════════════════════
+  // One page per option that has images: the running header and the labeled
+  // images, no footer, no polish (flat art at true size), always on white. Each option's page:
+  //   1. every image at 100% on one page, if they fit (17 x 11 or 11 x 17,
+  //      side by side or stacked)
+  //   2. otherwise the first image at 100% (or as large as fits the art area),
+  //      and the rest scaled together, as large as possible, into the space
+  //      it leaves (beside it or below it, side by side or stacked)
+  //   3. if the rest would print below MIN_SHARED_PCT that way, they go on a
+  //      second page instead, as large as fits
+  // Orientation is picked per page: whichever fits the first image larger,
+  // then the rest larger. Ties keep the option's own orientation and layout.
+  // Nothing about the proof changes: no data embed, flags stay as they are.
+
+  const MIN_SHARED_PCT = 80;
+  const other = (value, a, b) => (value === a ? b : a);
+
+  // The art area of a production page (no footer) in inches, plus the gaps
+  // and the label + "Shown at" height each image adds. Measured on the
+  // canvas, so the selected option must be the one being planned.
+  function measureProduction() {
+    const px = v => (parseFloat(v) || 0) / PX_PER_IN;
+    const cs = getComputedStyle(art);
+    const ps = getComputedStyle(page);
+    const f0 = art.querySelector('.proof-image');
+    const overhead = f0 ? (f0.querySelector('.proof-image__label').offsetHeight +
+      f0.querySelector('.proof-image__scale').offsetHeight +
+      2 * (parseFloat(getComputedStyle(f0).rowGap) || 0)) / PX_PER_IN : 0;
+    return {
+      padX: px(cs.paddingLeft) + px(cs.paddingRight),
+      padY: px(cs.paddingTop) + px(cs.paddingBottom) + header.offsetHeight / PX_PER_IN,
+      gapX: parseFloat(ps.getPropertyValue('--art-gap-x')) || 0.6,
+      gapY: parseFloat(ps.getPropertyValue('--art-gap-y')) || 0.35,
+      overhead,
+    };
+  }
+
+  // Largest scale (0–1+) at which `list` fits in w × h, laid out `dir`
+  function groupFit(list, dir, w, h, m) {
+    if (!list.length || w <= 0 || h <= 0) return 0;
+    const n = list.length;
+    const sum = key => list.reduce((total, i) => total + i[key], 0);
+    const max = key => Math.max(...list.map(i => i[key]));
+    const fit = dir === 'column'
+      ? Math.min(w / max('widthIn'), (h - m.gapY * (n - 1) - m.overhead * n) / sum('heightIn'))
+      : Math.min((w - m.gapX * (n - 1)) / sum('widthIn'), (h - m.overhead) / max('heightIn'));
+    return Math.max(0, fit);
+  }
+
+  // Scale → the tidy % that prints (never above 100%); 0 if it can't fit
+  const pctOf = fit => (fit * 100 < 1 ? 0 : snapScale(Math.min(1, fit) * 100));
+
+  // One page with `list` alone, as large as fits (up to 100%), in the best
+  // orientation and layout. Returns a page plan.
+  function planAlone(list, orientations, layouts, m) {
+    let best = null;
+    orientations.forEach(o => layouts.forEach(d => {
+      const [pw, ph] = PAGE_IN[o];
+      const pct = pctOf(groupFit(list, d, pw - m.padX, ph - m.padY, m));
+      if (!best || pct > best.items[0].pct) best = { orientation: o, layout: d, items: list.map(image => ({ image, pct })), group: null };
+    }));
+    return best;
+  }
+
+  // → one or two page plans: { orientation, layout, items: [{ image, pct }],
+  //   group: { layout, items } | null }
+  function planProduction(card, m) {
+    const list = imagesOf(card);
+    const orientations = [orientationOf(card), other(orientationOf(card), 'landscape', 'portrait')];
+    const layouts = [layoutOf(card), other(layoutOf(card), 'row', 'column')];
+
+    // 1. Everything at 100% on one page
+    const all = planAlone(list, orientations, layouts, m);
+    if (all.items[0].pct === 100 || list.length === 1) return [all];
+
+    // 2. First at 100% (or as large as fits); the rest in the space left
+    const [first, ...rest] = list;
+    let best = null;
+    orientations.forEach(o => {
+      const [pw, ph] = PAGE_IN[o];
+      const w = pw - m.padX, h = ph - m.padY;
+      const firstFit = Math.min(1, groupFit([first], 'row', w, h, m));
+      const firstPct = pctOf(firstFit);
+      const fw = first.widthIn * firstPct / 100;
+      const fh = first.heightIn * firstPct / 100 + m.overhead;
+      layouts.forEach(d => {
+        // Beside the first image (row) or below it (column)
+        const leftW = d === 'row' ? w - fw - m.gapX : w;
+        const leftH = d === 'row' ? h : h - fh - m.gapY;
+        layouts.forEach(gd => {
+          const restPct = pctOf(groupFit(rest, gd, leftW, leftH, m));
+          if (!best || firstPct > best.firstPct || (firstPct === best.firstPct && restPct > best.restPct)) {
+            best = { firstPct, restPct, plan: {
+              orientation: o, layout: d, items: [{ image: first, pct: firstPct }],
+              group: { layout: gd, items: rest.map(image => ({ image, pct: restPct })) },
+            } };
+          }
+        });
+      });
+    });
+    if (best.restPct >= MIN_SHARED_PCT) return [best.plan];
+
+    // 3. Too small beside the first: the first alone, then the rest on their own page
+    return [planAlone([first], orientations, layouts, m), planAlone(rest, orientations, layouts, m)];
+  }
+
+  // A production page from a plan, copied from the canvas (which is showing
+  // the option being saved). If the option's first image had to be scaled
+  // down, its "Shown at" is flagged (highlighted) so nobody takes it for 100%.
+  function productionPage(plan, first) {
+    const copy = page.cloneNode(true);
+    copy.classList.add('proof-page--production');
+    copy.dataset.orientation = plan.orientation;
+    copy.dataset.layout = plan.layout;
+    copy.dataset.polish = 'off';
+    // Always on white, whatever the Page color: drop the inline color/gradient
+    // (the CSS defaults are white with black text) and the ink that went with it.
+    // print-images.js then fills transparent art with white too.
+    copy.style.removeProperty('--proof-bg');
+    copy.style.removeProperty('--proof-bg-end');
+    copy.dataset.ink = 'dark';
+    copy.dataset.footerInk = 'dark';
+    copy.querySelector('[data-state-embed]').textContent = '';
+
+    const place = ({ image, pct }) => {
+      const fig = copy.querySelector('.proof-image[data-id="' + image.id + '"]');
+      fig.style.setProperty('--img-w', (image.widthIn * pct / 100) + 'in');   // dynamic value
+      fig.style.setProperty('--img-h', (image.heightIn * pct / 100) + 'in');
+      const scale = fig.querySelector('.proof-image__scale');
+      scale.textContent = 'Shown at ' + pct + '%';
+      scale.classList.toggle('proof-image__scale--reduced', image === first && pct < 100);
+      return fig;
+    };
+    const children = plan.items.map(place);
+    if (plan.group) {
+      const group = tpl('tpl-production-group');
+      group.dataset.layout = plan.group.layout;
+      group.replaceChildren(...plan.group.items.map(place));
+      children.push(group);
+    }
+    copy.querySelector('.proof-page__art').replaceChildren(...children);
+    return stripIds(copy);
+  }
+
+  // Lay the pages out off screen for a moment to record where each image
+  // sits down its page (0–1), for print-images.js's gradient fill
+  function measureFrames(pages) {
+    const printPages = document.getElementById('print-pages');
+    printPages.replaceChildren(...pages);
+    printPages.classList.add('is-measuring');
+    pages.forEach(p => {
+      const pageBox = p.getBoundingClientRect();
+      p.querySelectorAll('.proof-image__frame').forEach(frame => {
+        const box = frame.getBoundingClientRect();
+        frame.dataset.pageTop = ((box.top - pageBox.top) / pageBox.height).toFixed(4);
+        frame.dataset.pageBottom = ((box.bottom - pageBox.top) / pageBox.height).toFixed(4);
+      });
+    });
+    printPages.classList.remove('is-measuring');
+  }
+
+  async function saveProductionArt() {
+    const withArt = cards().filter(card => imagesOf(card).length);
+    if (!withArt.length) { notice('error', 'Add images before saving production art.'); return; }
+    const current = selected;
+    const pages = withArt.flatMap(card => {
+      select(card);
+      const first = imagesOf(card)[0];
+      return planProduction(card, measureProduction()).map(plan => productionPage(plan, first));
+    });
+    select(current);
+    measureFrames(pages);
+    await printAll(pages, 'Production Art');
+  }
+
+
+  // ── Save split button: Save Proof, or Save Production Art from its menu ──
+  const saveMenu = document.getElementById('save-menu');
+  const saveToggle = form.querySelector('[data-action="save-menu-toggle"]');
+
+  function setSaveMenu(open) {
+    saveMenu.hidden = !open;
+    saveToggle.setAttribute('aria-expanded', String(open));
+    if (open) saveMenu.querySelector('[role="menuitem"]').focus();
+  }
+
+  document.addEventListener('click', e => {
+    if (!saveMenu.hidden && !e.target.closest('[data-split-button]')) setSaveMenu(false);
+  });
+  form.querySelector('[data-split-button]').addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || saveMenu.hidden) return;
+    e.preventDefault();
+    setSaveMenu(false);
+    saveToggle.focus();
+  });
+
+
   // ══ Save & reload: the proof's data rides along in the PDF ═══════
-  // Same idea as the MCS: on Save PDF the job, options and custom features
+  // Same idea as the MCS: on Save Proof the job, options and custom features
   // are written into the first page as tiny white text between %%BP%% marks.
   // Dropping that PDF back on the tool reads the text (pdf.js) and rebuilds
   // the proof. Images aren't stored (they'd make the PDF huge); their labels
@@ -683,7 +892,7 @@
   // ══ Page flags: art changed / not in the folder ══════════════════
   // Each image keeps its file's last-modified date (`modified`) and the date
   // the proof last saw (`baseline`: from the reloaded PDF, or when the image
-  // was added). Save PDF moves the baseline up to now and clears both flags.
+  // was added). Save Proof moves the baseline up to now and clears both flags.
   //   • changed: an image file is newer than its baseline → the art was
   //     edited, so the specs in the footer may need edits too
   //   • missing: an image from the reloaded PDF isn't in the linked folder →
@@ -746,7 +955,7 @@
     }
   }
 
-  // Save PDF: what was just saved is the new baseline, and images that
+  // Save Proof: what was just saved is the new baseline, and images that
   // weren't found aren't part of the proof anymore, so both flags clear
   function resetBaselines() {
     cards().forEach(card => {
@@ -917,7 +1126,9 @@
       case 'page-remove': window.BP.removeOption(cardFromItem(btn)); break;
       case 'edit-option': openDrawer(); break;
       case 'close-drawer': closeDrawer(); break;
-      case 'save-pdf': savePdf(); break;
+      case 'save-proof': saveProof(); break;
+      case 'save-menu-toggle': setSaveMenu(saveMenu.hidden); break;
+      case 'save-production-art': setSaveMenu(false); saveProductionArt(); break;
       case 'folder-link': linkFolder(); break;
       case 'folder-refresh': refreshFromFolder(); break;
       case 'folder-unlink': setFolder(null); break;
