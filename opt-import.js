@@ -10,6 +10,7 @@
 // Manifest:
 //   {
 //     "format": "bindery-proofing-options", "version": 1,
+//     "scriptVersion": "1.0.0",   ← the export script's version (missing in files from before versions)
 //     "source": "421482_Bank_Bourbon_All_day_board.psd", "exported": "2026-12-11T23:30:00.000Z",
 //     "images": [ { "key": "LATIGO › EXTERIOR › GOLD FOIL", "label": "EXTERIOR", "type": "image/png",
 //                   "ppi": 300, "width": 2700, "height": 3450, "offset": 0, "length": 8123456 }, … ],
@@ -22,7 +23,8 @@
 // pixels and ppi. An image used by two options (a shared Interior) is stored
 // once and both options show the same picture.
 //
-// Returns { source, images: Map(key → { key, label, image }), options: [[key…]] }
+// Returns { source, scriptVersion, images: Map(key → { key, label, image }), options: [[key…]] }
+// (scriptVersion is '' for files made before the script had a version)
 // where image is the same shape psd-import.js gives:
 //   { name, url, widthIn, heightIn, ppi, colorMode, warnings }
 // or throws an Error with a message for the user.
@@ -73,7 +75,7 @@
 
     const options = (manifest.options || []).map(list => list.filter(key => images.has(key))).filter(list => list.length);
     if (!options.length) throw new Error(file.name + ' has no options in it.');
-    return { source: manifest.source || file.name, images, options };
+    return { source: manifest.source || file.name, scriptVersion: manifest.scriptVersion || '', images, options };
   }
 
   window.OptImport = {

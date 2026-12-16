@@ -8,7 +8,7 @@
 
 :root {
   /* Neutrals — Tailwind gray */
-  --gray-50:  #f9fafb;
+  --gray-50: #f9fafb;
   --gray-100: #f3f4f6;
   --gray-200: #e5e7eb;
   --gray-300: #d1d5db;
@@ -19,31 +19,31 @@
   --gray-900: #111827;
 
   /* Single accent — Tailwind cyan */
-  --accent-50:  #ecfeff;
+  --accent-50: #ecfeff;
   --accent-100: #cffafe;
   --accent-500: #06b6d4;
   --accent-600: #0891b2;
   --accent-700: #0e7490;
 
   /* Status */
-  --red-50:  #fef2f2;
+  --red-50: #fef2f2;
   --red-500: #ef4444;
   --red-600: #dc2626;
   --emerald-500: #10b981;
-  --amber-50:    #fffbeb;
-  --amber-300:   #fcd34d;
-  --amber-500:   #f59e0b;
-  --amber-700:   #b45309;
-  --yellow-300:  #fde047;
+  --amber-50: #fffbeb;
+  --amber-300: #fcd34d;
+  --amber-500: #f59e0b;
+  --amber-700: #b45309;
+  --yellow-300: #fde047;
 
   /* Semantic */
-  --page-bg:       var(--gray-50);
-  --surface:       #ffffff;
-  --surface-sunk:  var(--gray-50);
-  --text:          var(--gray-900);
-  --text-muted:    var(--gray-500);
-  --text-faint:    var(--gray-400);
-  --border:        var(--gray-200);
+  --page-bg: var(--gray-50);
+  --surface: #ffffff;
+  --surface-sunk: var(--gray-50);
+  --text: var(--gray-900);
+  --text-muted: var(--gray-500);
+  --text-faint: var(--gray-400);
+  --border: var(--gray-200);
   --border-strong: var(--gray-300);
 
   /* Spacing — Tailwind 1 = 4px */
@@ -60,6 +60,8 @@
 
   /* Type */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* ScriptDialog code and file paths */
   --text-xs: 12px;
   --text-sm: 14px;
   --text-base: 16px;
@@ -84,7 +86,9 @@
 
 *,
 *::before,
-*::after { box-sizing: border-box; }
+*::after {
+  box-sizing: border-box;
+}
 
 body {
   height: 100vh;
@@ -109,7 +113,9 @@ body {
     "pages canvas drawer";
 }
 
-[hidden] { display: none !important; }
+[hidden] {
+  display: none !important;
+}
 
 .visually-hidden {
   position: absolute;
@@ -136,9 +142,13 @@ body {
   transition: border-color var(--transition), box-shadow var(--transition);
 }
 
-.field::placeholder { color: var(--text-faint); }
+.field::placeholder {
+  color: var(--text-faint);
+}
 
-.field:hover:not(:disabled) { border-color: var(--gray-400); }
+.field:hover:not(:disabled) {
+  border-color: var(--gray-400);
+}
 
 .field:focus {
   outline: none;
@@ -154,14 +164,18 @@ body {
   cursor: not-allowed;
 }
 
-.field--compact { width: 140px; }
+.field--compact {
+  width: 140px;
+}
 
 .field[aria-invalid="true"] {
   border-color: var(--red-500);
   background: var(--red-50);
 }
 
-.field[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgb(239 68 68 / 0.15); }
+.field[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px rgb(239 68 68 / 0.15);
+}
 
 /* Allowed but worth a look (e.g. a bookcloth that isn't on the list).
    .field.field--warning so it wins over the red [aria-invalid] style above. */
@@ -170,7 +184,9 @@ body {
   background: var(--amber-50);
 }
 
-.field.field--warning:focus { box-shadow: 0 0 0 3px rgb(245 158 11 / 0.2); }
+.field.field--warning:focus {
+  box-shadow: 0 0 0 3px rgb(245 158 11 / 0.2);
+}
 
 .field-error {
   margin: 0;
@@ -202,12 +218,11 @@ body {
   white-space: nowrap;
 }
 
-/* Page color and Designer sit on the right */
-.job-bar__page-color { margin-left: auto; }
+/* Page color and everything after it sit on the right */
+.job-bar__page-color {
+  margin-left: auto;
+}
 
-.job-bar__designer { width: 180px; }
-
-.job-bar__designer .field { width: 100%; }
 
 
 
@@ -224,15 +239,20 @@ body {
   transition: background var(--transition), color var(--transition);
 }
 
-.icon-btn:hover { background: var(--gray-100); color: var(--gray-700); }
-.icon-btn:focus-visible { outline: none; box-shadow: var(--ring); }
+.icon-btn:hover {
+  background: var(--gray-100);
+  color: var(--gray-700);
+}
+
+.icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
 
 
-/* ── SettingsDialog ── */
+/* ── Dialog: shared by SettingsDialog and ScriptDialog ── */
 
-.settings-dialog {
-  width: min(480px, calc(100vw - 32px));
-  max-height: min(640px, calc(100vh - 64px));
+.dialog {
   padding: var(--space-6);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -241,27 +261,41 @@ body {
   box-shadow: 0 20px 25px -5px rgb(17 24 39 / 0.1), 0 8px 10px -6px rgb(17 24 39 / 0.08);
 }
 
-.settings-dialog[open] {
+.dialog[open] {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
 
-.settings-dialog::backdrop { background: rgb(17 24 39 / 0.3); }
+.dialog::backdrop {
+  background: rgb(17 24 39 / 0.3);
+}
 
-.settings-dialog__header {
+.dialog__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.settings-dialog__title {
+.dialog__title {
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 600;
 }
 
-.settings-dialog__header .icon-btn { width: 32px; height: 32px; border-color: transparent; }
+.dialog__header .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+}
+
+
+/* ── SettingsDialog ── */
+
+.settings-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(640px, calc(100vh - 64px));
+}
 
 /* Whole row is clickable */
 .settings-dialog__toggle {
@@ -281,8 +315,123 @@ body {
   accent-color: var(--accent-600);
 }
 
-.settings-dialog__toggle-label { display: block; font-weight: 500; }
-.settings-dialog__hint { display: block; font-size: var(--text-xs); color: var(--text-muted); }
+.settings-dialog__toggle-label {
+  display: block;
+  font-weight: 500;
+}
+
+.settings-dialog__hint {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+
+/* ── ScriptDialog: download + instructions for the Photoshop script ── */
+
+.script-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+}
+
+.script-guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.script-guide__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.script-guide__heading {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.script-guide__text {
+  margin: 0;
+}
+
+.script-guide__hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* Boxed blocks: the download row and the closing tip */
+.script-guide__download,
+.script-guide__tip {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunk);
+}
+
+.script-guide__download {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.script-guide__download .button-save {
+  flex: none;
+  text-decoration: none;
+}
+
+.script-guide__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.script-guide__list--steps li::marker {
+  font-weight: 600;
+}
+
+/* Code and file names */
+.script-guide__code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--gray-100);
+}
+
+/* A long server path: may break anywhere */
+.script-guide__path {
+  overflow-wrap: anywhere;
+}
+
+/* LayersExample: screenshot on the left, what happens on the right */
+.script-guide__example {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  align-items: start;
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.script-guide__example-image {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.script-guide__example-caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
 
 
 /* ── SavedList ── */
@@ -317,7 +466,10 @@ body {
   cursor: pointer;
 }
 
-.saved-list__clear:disabled { color: var(--text-faint); cursor: default; }
+.saved-list__clear:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
 
 .saved-list__items {
   display: flex;
@@ -352,18 +504,35 @@ body {
   cursor: pointer;
 }
 
-.saved-list__remove:hover { opacity: 1; background: var(--red-50); color: var(--red-600); }
-.saved-list__remove:focus-visible { outline: none; opacity: 1; box-shadow: var(--ring); }
+.saved-list__remove:hover {
+  opacity: 1;
+  background: var(--red-50);
+  color: var(--red-600);
+}
 
-.saved-list__empty { margin: 0; font-size: var(--text-xs); color: var(--text-faint); }
-.saved-list__empty[hidden] { display: none; }
+.saved-list__remove:focus-visible {
+  outline: none;
+  opacity: 1;
+  box-shadow: var(--ring);
+}
+
+.saved-list__empty {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.saved-list__empty[hidden] {
+  display: none;
+}
 
 
 /* ── DataSourceStatus (prototype only): toast at the bottom of the window ── */
 
 .data-status {
   position: fixed;
-  z-index: 30;   /* above combobox lists (20) */
+  z-index: 30;
+  /* above combobox lists (20) */
   bottom: var(--space-5);
   left: 50%;
   transform: translateX(-50%);
@@ -382,8 +551,13 @@ body {
   transition: opacity 400ms ease-out;
 }
 
-.data-status.is-dismissed { opacity: 0; }
-.data-status[hidden] { display: none; }
+.data-status.is-dismissed {
+  opacity: 0;
+}
+
+.data-status[hidden] {
+  display: none;
+}
 
 .data-status__close {
   flex: none;
@@ -396,17 +570,37 @@ body {
   cursor: pointer;
 }
 
-.data-status__close:hover { background: var(--gray-100); color: var(--gray-700); }
-.data-status__close:focus-visible { outline: none; box-shadow: var(--ring); }
+.data-status__close:hover {
+  background: var(--gray-100);
+  color: var(--gray-700);
+}
 
-.data-status__icon { color: var(--text-faint); }
-.data-status[data-state="live"] .data-status__icon { color: var(--emerald-500); }
-.data-status[data-state="fallback"] .data-status__icon { color: var(--amber-500); }
+.data-status__close:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+.data-status__icon {
+  color: var(--text-faint);
+}
+
+.data-status[data-state="live"] .data-status__icon {
+  color: var(--emerald-500);
+}
+
+.data-status[data-state="fallback"] .data-status__icon {
+  color: var(--amber-500);
+}
+
 .data-status[data-state="error"],
-.data-status[data-state="error"] .data-status__icon { color: var(--red-600); }
+.data-status[data-state="error"] .data-status__icon {
+  color: var(--red-600);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .data-status { transition: none; }
+  .data-status {
+    transition: none;
+  }
 }
 
 
@@ -438,7 +632,11 @@ body {
   font-weight: 600;
 }
 
-.edit-drawer__header .icon-btn { width: 32px; height: 32px; border-color: transparent; }
+.edit-drawer__header .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+}
 
 .edit-drawer__body {
   flex: 1;
@@ -511,7 +709,9 @@ body {
   gap: var(--space-2);
 }
 
-.location-form__add-sections:not(:has(button:not([hidden]))) { display: none; }
+.location-form__add-sections:not(:has(button:not([hidden]))) {
+  display: none;
+}
 
 
 /* ── SpecTable (Material / Inserts / Decoration / Other) ──
@@ -546,10 +746,22 @@ body {
 }
 
 /* Column widths (the Name / Size column takes the rest) */
-.spec-table__grid .spec-table__col--function { width: 32%; }
-.spec-table__grid .spec-table__col--binding { width: 26%; }
-.spec-table__grid .spec-table__col--count { width: 120px; text-align: center; }
-.spec-table__grid .spec-table__col--note { width: 45%; }
+.spec-table__grid .spec-table__col--function {
+  width: 32%;
+}
+
+.spec-table__grid .spec-table__col--binding {
+  width: 26%;
+}
+
+.spec-table__grid .spec-table__col--count {
+  width: 120px;
+  text-align: center;
+}
+
+.spec-table__grid .spec-table__col--note {
+  width: 45%;
+}
 
 /* Grip column sits outside the table's border */
 .spec-table__grid .spec-table__grip-col,
@@ -567,10 +779,14 @@ body {
   background: var(--surface);
 }
 
-.spec-cell--grip { vertical-align: middle; }
+.spec-cell--grip {
+  vertical-align: middle;
+}
 
 /* The empty last row has no grip */
-.spec-row.is-blank .drag-handle { visibility: hidden; }
+.spec-row.is-blank .drag-handle {
+  visibility: hidden;
+}
 
 /* Fields fill their cell (no box of their own) */
 .spec-cell .spec-field {
@@ -586,12 +802,28 @@ body {
   box-shadow: inset 0 0 0 2px var(--accent-500);
 }
 
-.spec-cell .combobox.is-open .spec-field { box-shadow: inset 0 0 0 2px var(--accent-500); }
-.spec-cell .spec-field:disabled { background-color: var(--gray-50); cursor: not-allowed; }
-.spec-cell .spec-field[aria-invalid="true"] { background-color: var(--red-50); box-shadow: inset 0 0 0 1px var(--red-500); }
-.spec-cell .spec-field.field--warning { background-color: var(--amber-50); box-shadow: inset 0 0 0 1px var(--amber-500); }
+.spec-cell .combobox.is-open .spec-field {
+  box-shadow: inset 0 0 0 2px var(--accent-500);
+}
 
-.spec-count { text-align: center; }
+.spec-cell .spec-field:disabled {
+  background-color: var(--gray-50);
+  cursor: not-allowed;
+}
+
+.spec-cell .spec-field[aria-invalid="true"] {
+  background-color: var(--red-50);
+  box-shadow: inset 0 0 0 1px var(--red-500);
+}
+
+.spec-cell .spec-field.field--warning {
+  background-color: var(--amber-50);
+  box-shadow: inset 0 0 0 1px var(--amber-500);
+}
+
+.spec-count {
+  text-align: center;
+}
 
 /* Insert counts are comboboxes ("Multiple"): even padding so the text stays
    centered, smaller chevron */
@@ -600,10 +832,15 @@ body {
   background-position: right var(--space-2) center;
   background-size: 14px;
 }
-.spec-count::placeholder { color: var(--gray-300); }
+
+.spec-count::placeholder {
+  color: var(--gray-300);
+}
 
 /* Messages under a field (size error, "not on the list") */
-.spec-cell__message { padding: 0 var(--space-3) var(--space-2); }
+.spec-cell__message {
+  padding: 0 var(--space-3) var(--space-2);
+}
 
 
 /* ── Combobox (type-ahead with suggestions) ── */
@@ -623,7 +860,10 @@ body {
   background-repeat: no-repeat;
 }
 
-.combobox.is-open .combobox__input { border-color: var(--accent-500); box-shadow: var(--ring); }
+.combobox.is-open .combobox__input {
+  border-color: var(--accent-500);
+  box-shadow: var(--ring);
+}
 
 .combobox__listbox {
   position: absolute;
@@ -643,7 +883,9 @@ body {
   box-shadow: 0 10px 15px -3px rgb(17 24 39 / 0.08), 0 4px 6px -4px rgb(17 24 39 / 0.06);
 }
 
-.combobox__listbox[hidden] { display: none; }
+.combobox__listbox[hidden] {
+  display: none;
+}
 
 .combobox__option {
   padding: var(--space-2) var(--space-3);
@@ -652,7 +894,9 @@ body {
 }
 
 .combobox__option:hover,
-.combobox__option.is-active { background: var(--gray-100); }
+.combobox__option.is-active {
+  background: var(--gray-100);
+}
 
 .combobox__option[aria-selected="true"] {
   font-weight: 500;
@@ -684,7 +928,10 @@ body {
   color: var(--text-muted);
 }
 
-.combobox__more { border-top: 1px solid var(--gray-100); margin-top: var(--space-1); }
+.combobox__more {
+  border-top: 1px solid var(--gray-100);
+  margin-top: var(--space-1);
+}
 
 
 /* ── DragHandle + sortable states (sortable.js) ── */
@@ -705,19 +952,32 @@ body {
   touch-action: none;
 }
 
-.drag-handle:hover { color: var(--gray-700); background: var(--gray-100); }
-.drag-handle:active { cursor: grabbing; }
-.drag-handle:focus-visible { outline: none; box-shadow: var(--ring); }
+.drag-handle:hover {
+  color: var(--gray-700);
+  background: var(--gray-100);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.drag-handle:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
 
 /* The item being dragged stays in place as a faded placeholder */
-[data-sortable-item].is-dragging { opacity: 0.35; }
+[data-sortable-item].is-dragging {
+  opacity: 0.35;
+}
 
 
 /* ── JobDetails (above the canvas) ── */
 
 .job-details {
   display: flex;
-  flex-wrap: wrap;   /* fields wrap to two lines when the Edit drawer narrows the canvas */
+  flex-wrap: wrap;
+  /* fields wrap to two lines when the Edit drawer narrows the canvas */
   align-items: flex-end;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
@@ -733,9 +993,18 @@ body {
   gap: var(--space-1);
 }
 
-.job-details__field--sm { flex: 0 1 140px; min-width: 110px; }
-.job-details__field--wide { flex-grow: 1.6; }
-.job-details__field > .field { width: 100%; }
+.job-details__field--sm {
+  flex: 0 1 140px;
+  min-width: 110px;
+}
+
+.job-details__field--wide {
+  flex-grow: 1.6;
+}
+
+.job-details__field>.field {
+  width: 100%;
+}
 
 /* ── FolderLink (inside JobDetails) ── */
 
@@ -746,10 +1015,14 @@ body {
   gap: var(--space-2);
 }
 
-.folder-link[hidden] { display: none; }
+.folder-link[hidden] {
+  display: none;
+}
 
 /* Buttons in the job row match the fields' height */
-.job-details .button-secondary { height: var(--field-height); }
+.job-details .button-secondary {
+  height: var(--field-height);
+}
 
 .folder-link__name {
   display: inline-flex;
@@ -765,12 +1038,21 @@ body {
   color: var(--gray-700);
 }
 
-.folder-link__name .fa-folder { color: var(--accent-600); }
-.folder-link__name-text { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.folder-link__name .fa-folder {
+  color: var(--accent-600);
+}
+
+.folder-link__name-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 
 /* Which parts show in each state */
-.folder-link[data-state="none"] > :not(.folder-link__add),
-.folder-link[data-state="linked"] .folder-link__add { display: none; }
+.folder-link[data-state="none"]> :not(.folder-link__add),
+.folder-link[data-state="linked"] .folder-link__add {
+  display: none;
+}
 
 /* Save split button: last in the row, same height as the fields
    (two classes so it beats the 32px in .button-save, defined later) */
@@ -779,7 +1061,9 @@ body {
   margin-left: auto;
 }
 
-.job-details__save .button-save { height: var(--field-height); }
+.job-details__save .button-save {
+  height: var(--field-height);
+}
 
 .job-details__label {
   font-size: var(--text-xs);
@@ -825,8 +1109,15 @@ body {
   cursor: pointer;
 }
 
-.pages-panel__add:hover { background: var(--accent-50); color: var(--accent-700); }
-.pages-panel__add:focus-visible { outline: none; box-shadow: var(--ring); }
+.pages-panel__add:hover {
+  background: var(--accent-50);
+  color: var(--accent-700);
+}
+
+.pages-panel__add:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
 
 .pages-panel__list {
   flex: 1;
@@ -852,10 +1143,17 @@ body {
   border-radius: var(--radius-lg);
 }
 
-.page-item:hover { background: var(--gray-50); }
-.page-item.is-selected { background: var(--accent-50); }
+.page-item:hover {
+  background: var(--gray-50);
+}
 
-.page-item__handle { height: 40px; }
+.page-item.is-selected {
+  background: var(--accent-50);
+}
+
+.page-item__handle {
+  height: 40px;
+}
 
 .page-item__select {
   flex: 1;
@@ -873,11 +1171,16 @@ body {
   cursor: pointer;
 }
 
-.page-item__select:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--radius-md); }
+.page-item__select:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: var(--radius-md);
+}
 
 /* 17 x 11 thumbnail */
 .page-item__thumb {
-  position: relative;   /* for the flag badges */
+  position: relative;
+  /* for the flag badges */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -889,14 +1192,20 @@ body {
   overflow: hidden;
 }
 
-.page-item.is-selected .page-item__thumb { border-color: var(--accent-500); box-shadow: var(--ring); }
+.page-item.is-selected .page-item__thumb {
+  border-color: var(--accent-500);
+  box-shadow: var(--ring);
+}
 
 /* 11 x 17 page: tall thumbnail, centered */
 .page-item[data-orientation="portrait"] .page-item__thumb {
   width: 60%;
   aspect-ratio: 11 / 17;
 }
-.page-item[data-orientation="portrait"] .page-item__select { align-items: center; }
+
+.page-item[data-orientation="portrait"] .page-item__select {
+  align-items: center;
+}
 
 .page-item__thumb-img {
   max-width: 70%;
@@ -910,7 +1219,9 @@ body {
   color: var(--text-muted);
 }
 
-.page-item.is-selected .page-item__name { color: var(--accent-700); }
+.page-item.is-selected .page-item__name {
+  color: var(--accent-700);
+}
 
 /* PageFlags: rounded-square badges in the thumbnail's top-left corner
    (light fill, colored icon). The explanation is in the title (tooltip)
@@ -934,7 +1245,9 @@ body {
   font-size: 11px;
 }
 
-.page-item__flag[hidden] { display: none; }
+.page-item__flag[hidden] {
+  display: none;
+}
 
 /* * art changed: check the specs */
 .page-item__flag--changed {
@@ -945,7 +1258,8 @@ body {
 
 /* ? not in folder: maybe omitted */
 .page-item__flag--missing {
-  border-color: rgb(239 68 68 / 0.3);   /* same as .notice[data-kind="error"] */
+  border-color: rgb(239 68 68 / 0.3);
+  /* same as .notice[data-kind="error"] */
   background: var(--red-50);
   color: var(--red-500);
 }
@@ -962,7 +1276,9 @@ body {
 }
 
 .page-item:hover .page-item__actions,
-.page-item:focus-within .page-item__actions { opacity: 1; }
+.page-item:focus-within .page-item__actions {
+  opacity: 1;
+}
 
 .page-item__action {
   width: 24px;
@@ -975,10 +1291,24 @@ body {
   cursor: pointer;
 }
 
-.page-item__action:hover { background: var(--gray-100); }
-.page-item__action--danger:hover { background: var(--red-50); color: var(--red-600); }
-.page-item__action:disabled { opacity: 0.4; cursor: not-allowed; }
-.page-item__action:focus-visible { outline: none; box-shadow: var(--ring); }
+.page-item__action:hover {
+  background: var(--gray-100);
+}
+
+.page-item__action--danger:hover {
+  background: var(--red-50);
+  color: var(--red-600);
+}
+
+.page-item__action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-item__action:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
 
 
 /* ── Canvas ── */
@@ -1001,9 +1331,15 @@ body {
   background: var(--surface);
 }
 
-.canvas__page-name { font-weight: 600; }
+.canvas__page-name {
+  font-weight: 600;
+}
 
-.canvas__orientation { margin-left: auto; }   /* orientation, Edit option and Add images sit on the right */
+.canvas__orientation {
+  margin-left: auto;
+}
+
+/* orientation, Edit option and Add images sit on the right */
 
 /* Shared buttons: .button-secondary (Add images, Edit option, Link folder…) and .button-save (Save Proof) */
 .button-secondary,
@@ -1023,10 +1359,85 @@ body {
   transition: background var(--transition), color var(--transition);
 }
 
-.button-secondary:hover { background: var(--accent-50); color: var(--accent-700); }
+.button-secondary:hover {
+  background: var(--accent-50);
+  color: var(--accent-700);
+}
+
 .button-secondary:focus-visible,
 .button-secondary:focus-within,
-.button-save:focus-visible { outline: none; box-shadow: var(--ring); }
+.button-save:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+/* Chrome modifier (Export options from Photoshop): the button is a 2px chrome
+   gradient edge, the label sits on a white __interior. The gradient turns once
+   shortly after the page loads and again on hover. The colors are this
+   button's own (not palette tokens). Still with reduced motion. */
+@property --chrome-angle {
+  syntax: '<angle>';
+  initial-value: 45deg;
+  inherits: false;
+}
+
+@keyframes chrome-spin {
+  from {
+    --chrome-angle: 45deg;
+  }
+  to {
+    --chrome-angle: 405deg;
+  }
+}
+
+/* Same turn, separate name for the one on page load: the hover rule lists
+   both, so leaving hover doesn't restart the load animation */
+@keyframes chrome-load {
+  from {
+    --chrome-angle: 45deg;
+  }
+  to {
+    --chrome-angle: 405deg;
+  }
+}
+
+.button-secondary--chrome {
+  --chrome-gradient: #7f8080, #d2d2d3, #e2e2e2, #e4e4e4, #c3c3c3, #e3e2e2, #fbfbf9, #ececec, #7f8080;
+  padding: 1px;
+  border: none;
+  background: linear-gradient(var(--chrome-angle), var(--chrome-gradient));
+  transition: --chrome-angle 300ms ease-in-out;
+  animation: chrome-load 900ms ease-in-out 600ms 1;
+}
+
+.button-secondary--chrome:hover {
+  animation: chrome-load 900ms ease-in-out 600ms 1, chrome-spin 300ms ease-in-out forwards;
+  background: linear-gradient(var(--chrome-angle), var(--chrome-gradient));
+  color: var(--gray-700);
+}
+
+.button-secondary__interior {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 calc(var(--space-3) - 1px);
+  /* -1px: the edge is 1px wider than the usual border */
+  border-radius: calc(var(--radius-md) - 2px);
+  background: var(--surface);
+}
+
+/* The chrome shows through the label's background on hover */
+.button-secondary--chrome:hover .button-secondary__interior {
+  background: rgb(255 255 255 / 0.75);
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .button-secondary--chrome {
+    animation: none;
+    transition: none;
+  }
+}
 
 /* Primary button: Save Proof */
 .button-save {
@@ -1035,7 +1446,10 @@ body {
   color: #ffffff;
 }
 
-.button-save:hover { background: var(--accent-700); color: #ffffff; }
+.button-save:hover {
+  background: var(--accent-700);
+  color: #ffffff;
+}
 
 /* ── SaveSplitButton: Save Proof + a menu (Save Production Art) ── */
 
@@ -1051,12 +1465,15 @@ body {
 
 .split-button__toggle {
   padding: 0 var(--space-3);
-  border-left-color: var(--accent-700);   /* divider between the two halves */
+  border-left-color: var(--accent-700);
+  /* divider between the two halves */
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
 
-.split-button__toggle[aria-expanded="true"] { background: var(--accent-700); }
+.split-button__toggle[aria-expanded="true"] {
+  background: var(--accent-700);
+}
 
 .split-button__menu {
   position: absolute;
@@ -1073,7 +1490,9 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
-.split-button__menu[hidden] { display: none; }
+.split-button__menu[hidden] {
+  display: none;
+}
 
 .split-button__item {
   display: block;
@@ -1091,7 +1510,11 @@ body {
 }
 
 .split-button__item:hover,
-.split-button__item:focus-visible { outline: none; background: var(--accent-50); color: var(--accent-700); }
+.split-button__item:focus-visible {
+  outline: none;
+  background: var(--accent-50);
+  color: var(--accent-700);
+}
 
 /* Stage centers the scaled page; it's also the drop target */
 .canvas__stage {
@@ -1106,11 +1529,15 @@ body {
   transition: outline-color var(--transition);
 }
 
-.canvas__stage.is-drop-target { outline-color: var(--accent-500); background: var(--accent-50); }
+.canvas__stage.is-drop-target {
+  outline-color: var(--accent-500);
+  background: var(--accent-50);
+}
 
 /* Takes up the page's scaled size; the page inside is real size, transformed */
 .canvas__sizer {
-  --page-scale: 0.5;   /* set by proof-page.js to fit the window */
+  --page-scale: 0.5;
+  /* set by proof-page.js to fit the window */
   flex: none;
   width: calc(17in * var(--page-scale));
   height: calc(11in * var(--page-scale));
@@ -1145,8 +1572,16 @@ body {
   cursor: pointer;
 }
 
-.segmented__btn[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-xs); }
-.segmented__btn:focus-visible { outline: none; box-shadow: var(--ring); }
+.segmented__btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-xs);
+}
+
+.segmented__btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
 
 
 /* ── PageColor (job bar): background of the whole proof page ── */
@@ -1173,9 +1608,19 @@ body {
   cursor: pointer;
 }
 
-.page-color__input::-webkit-color-swatch-wrapper { padding: 0; }
-.page-color__input::-webkit-color-swatch { border: 0; border-radius: 4px; }
-.page-color__input:focus-visible { outline: none; box-shadow: var(--ring); }
+.page-color__input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.page-color__input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 4px;
+}
+
+.page-color__input:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
 
 .page-color__toggle {
   display: inline-flex;
@@ -1187,7 +1632,10 @@ body {
   cursor: pointer;
 }
 
-.page-color__checkbox { margin: 0; accent-color: var(--accent-600); }
+.page-color__checkbox {
+  margin: 0;
+  accent-color: var(--accent-600);
+}
 
 .page-color__warning {
   margin: 0;
@@ -1212,7 +1660,9 @@ body {
   list-style: none;
 }
 
-.notices:not(:empty) { padding: var(--space-2) var(--space-4) 0; }
+.notices:not(:empty) {
+  padding: var(--space-2) var(--space-4) 0;
+}
 
 .notice {
   display: flex;
@@ -1226,19 +1676,44 @@ body {
 }
 
 /* Done messages (info-done) fade out by themselves (proof-page.js) */
-.notice { transition: opacity 400ms ease-out; }
-.notice.is-dismissed { opacity: 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  .notice { transition: none; }
+.notice {
+  transition: opacity 400ms ease-out;
 }
 
-.notice__icon { margin-top: 2px; }
+.notice.is-dismissed {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    transition: none;
+  }
+}
+
+.notice__icon {
+  margin-top: 2px;
+}
+
 .notice[data-kind="info"] .notice__icon,
-.notice[data-kind="info-done"] .notice__icon { color: var(--accent-600); }
-.notice[data-kind="warning"] { border-color: var(--amber-300); background: var(--amber-50); color: var(--amber-700); }
-.notice[data-kind="error"] { border-color: rgb(239 68 68 / 0.3); background: var(--red-50); color: var(--red-600); }
-.notice__text { flex: 1; }
+.notice[data-kind="info-done"] .notice__icon {
+  color: var(--accent-600);
+}
+
+.notice[data-kind="warning"] {
+  border-color: var(--amber-300);
+  background: var(--amber-50);
+  color: var(--amber-700);
+}
+
+.notice[data-kind="error"] {
+  border-color: rgb(239 68 68 / 0.3);
+  background: var(--red-50);
+  color: var(--red-600);
+}
+
+.notice__text {
+  flex: 1;
+}
 
 .notice__dismiss {
   border: 0;
@@ -1248,8 +1723,13 @@ body {
   cursor: pointer;
 }
 
-.notice__dismiss:hover { opacity: 1; }
-.notice[data-kind="info"] .notice__dismiss { display: none; }
+.notice__dismiss:hover {
+  opacity: 1;
+}
+
+.notice[data-kind="info"] .notice__dismiss {
+  display: none;
+}
 
 /* Action button inside a notice (takes the notice's color) */
 .notice__action {
@@ -1265,9 +1745,18 @@ body {
   cursor: pointer;
 }
 
-.notice__action[hidden] { display: none; }
-.notice__action:hover { background: transparent; }
-.notice__action:focus-visible { outline: none; box-shadow: var(--ring); }
+.notice__action[hidden] {
+  display: none;
+}
+
+.notice__action:hover {
+  background: transparent;
+}
+
+.notice__action:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
 
 
 /* ── ProofPage (17 x 11 in, real size; this is the PDF) ── */
@@ -1279,12 +1768,18 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  --proof-bg: #ffffff;   /* the Page color; set inline by proof-page.js */
-  --proof-bg-end: var(--proof-bg);   /* Gradient's bottom color (set inline); same = solid */
-  --proof-fade-start: 60%;           /* the page color holds to here, then fades */
-  --proof-ink: #111111;  /* black text; white on dark page colors (below) */
-  --art-gap-x: 0.6in;    /* between images side by side (Save Production Art reads these) */
-  --art-gap-y: 0.35in;   /* between stacked images */
+  --proof-bg: #ffffff;
+  /* the Page color; set inline by proof-page.js */
+  --proof-bg-end: var(--proof-bg);
+  /* Gradient's bottom color (set inline); same = solid */
+  --proof-fade-start: 60%;
+  /* the page color holds to here, then fades */
+  --proof-ink: #111111;
+  /* black text; white on dark page colors (below) */
+  --art-gap-x: 0.6in;
+  /* between images side by side (Save Production Art reads these) */
+  --art-gap-y: 0.35in;
+  /* between stacked images */
   background: linear-gradient(to bottom, var(--proof-bg) var(--proof-fade-start), var(--proof-bg-end));
   color: var(--proof-ink);
   font-family: var(--font-sans);
@@ -1296,7 +1791,9 @@ body {
 }
 
 /* Dark page color → white text (proof-page.js sets data-ink from the color's luminance) */
-.proof-page[data-ink="light"] { --proof-ink: #ffffff; }
+.proof-page[data-ink="light"] {
+  --proof-ink: #ffffff;
+}
 
 /* 11 x 17 (portrait) */
 .proof-page[data-orientation="portrait"] {
@@ -1325,7 +1822,10 @@ body {
 }
 
 .proof-header__left,
-.proof-header__right { margin: 0; white-space: pre-wrap; }
+.proof-header__right {
+  margin: 0;
+  white-space: pre-wrap;
+}
 
 .proof-header__right {
   display: flex;
@@ -1361,7 +1861,9 @@ body {
 
 /* Production art (Save Production Art): header and labeled images only.
    No footer, so the art area runs to the bottom margin. */
-.proof-page--production .proof-footer { display: none; }
+.proof-page--production .proof-footer {
+  display: none;
+}
 
 /* ProductionGroup: the images after the first, scaled together into the
    space the first one leaves (proof-page.js sets data-layout) */
@@ -1374,7 +1876,9 @@ body {
   row-gap: var(--art-gap-y);
 }
 
-.proof-page__art-group[data-layout="column"] { flex-direction: column; }
+.proof-page__art-group[data-layout="column"] {
+  flex-direction: column;
+}
 
 .proof-page__empty {
   position: absolute;
@@ -1389,15 +1893,28 @@ body {
   pointer-events: none;
 }
 
-.proof-page__empty-icon { font-size: 40pt; }
-.proof-page__empty-text { margin: 0; font-size: 20pt; font-weight: 600; color: var(--gray-500); }
-.proof-page__empty-hint { margin: 0; font-size: 13pt; }
+.proof-page__empty-icon {
+  font-size: 40pt;
+}
+
+.proof-page__empty-text {
+  margin: 0;
+  font-size: 20pt;
+  font-weight: 600;
+  color: var(--gray-500);
+}
+
+.proof-page__empty-hint {
+  margin: 0;
+  font-size: 13pt;
+}
 
 
 /* ── ProofImage ── */
 
 .proof-image {
-  --img-w: 4in;   /* set by proof-page.js: real size × the page's scale */
+  --img-w: 4in;
+  /* set by proof-page.js: real size × the page's scale */
   --img-h: 5in;
   flex: none;
   display: flex;
@@ -1419,7 +1936,9 @@ body {
 
 /* With extra labels, each label is placed by hand (--label-x), so the first
    one stays at the left edge where they were placed from */
-.proof-image__label:has(.proof-image__extra-label) { text-align: left; }
+.proof-image__label:has(.proof-image__extra-label) {
+  text-align: left;
+}
 
 .proof-image__label-input {
   width: 100%;
@@ -1436,8 +1955,13 @@ body {
   outline: none;
 }
 
-.proof-image__label-input:hover { background: color-mix(in srgb, var(--proof-ink) 8%, transparent); }
-.proof-image__label-input:focus { box-shadow: 0 0 0 2px var(--accent-500); }
+.proof-image__label-input:hover {
+  background: color-mix(in srgb, var(--proof-ink) 8%, transparent);
+}
+
+.proof-image__label-input:focus {
+  box-shadow: 0 0 0 2px var(--accent-500);
+}
 
 /* The page is scaled down to fit; zoom the suggestion list back up so it
    reads at normal UI size */
@@ -1449,12 +1973,18 @@ body {
   line-height: 1.5;
 }
 
-.proof-image__label-text { display: none; }   /* print only */
+.proof-image__label-text {
+  display: none;
+}
+
+/* print only */
 
 /* ── ProofImage: extra labels ──
    More labels on the same image, each its own location. The layer covers the
    label row; each label sits at --label-x across it (set by proof-page.js). */
-.proof-image__label { position: relative; }
+.proof-image__label {
+  position: relative;
+}
 
 .proof-image__extra-labels {
   position: absolute;
@@ -1463,7 +1993,8 @@ body {
 }
 
 .proof-image__extra-label {
-  --label-x: 50%;   /* set by proof-page.js */
+  --label-x: 50%;
+  /* set by proof-page.js */
   position: absolute;
   top: 0;
   left: var(--label-x);
@@ -1471,7 +2002,8 @@ body {
   align-items: center;
   column-gap: 4pt;
   pointer-events: auto;
-  background: var(--proof-bg);   /* covers the first label if they overlap */
+  background: var(--proof-bg);
+  /* covers the first label if they overlap */
 }
 
 .proof-image__extra-label-input {
@@ -1496,14 +2028,25 @@ body {
   transition: opacity var(--transition);
 }
 
-.proof-image__extra-label-control[data-label-drag] { right: calc(100% + 4pt); cursor: ew-resize; touch-action: none; }
-.proof-image__extra-label-control[data-action="label-remove"] { left: calc(100% + 4pt); }
+.proof-image__extra-label-control[data-label-drag] {
+  right: calc(100% + 4pt);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.proof-image__extra-label-control[data-action="label-remove"] {
+  left: calc(100% + 4pt);
+}
 
 .proof-image__extra-label:hover .proof-image__extra-label-control,
 .proof-image__extra-label:focus-within .proof-image__extra-label-control,
-.proof-image__extra-label.is-moving .proof-image__extra-label-control { opacity: 1; }
+.proof-image__extra-label.is-moving .proof-image__extra-label-control {
+  opacity: 1;
+}
 
-.proof-image__extra-label.is-moving { cursor: ew-resize; }
+.proof-image__extra-label.is-moving {
+  cursor: ew-resize;
+}
 
 .proof-image__frame {
   position: relative;
@@ -1513,7 +2056,8 @@ body {
 
 .proof-image__img {
   position: relative;
-  z-index: 1;   /* above every image's shadow */
+  z-index: 1;
+  /* above every image's shadow */
   display: block;
   width: 100%;
   height: 100%;
@@ -1530,11 +2074,16 @@ body {
    paints the part of the shadow behind the art into it, from these same
    custom properties. */
 .proof-image__shadow {
-  --shadow-height: 0.2;      /* share of the art's height */
-  --shadow-angle: 65deg;     /* slant to the left; more = longer, lower shadow */
-  --shadow-near: rgb(0 0 0 / 0.42);   /* at the art's base */
-  --shadow-far: rgb(0 0 0 / 0.08);    /* at the tip */
-  --shadow-blur: 0.012;      /* blur radius, as a share of the art's height */
+  --shadow-height: 0.2;
+  /* share of the art's height */
+  --shadow-angle: 65deg;
+  /* slant to the left; more = longer, lower shadow */
+  --shadow-near: rgb(0 0 0 / 0.42);
+  /* at the art's base */
+  --shadow-far: rgb(0 0 0 / 0.08);
+  /* at the tip */
+  --shadow-blur: 0.012;
+  /* blur radius, as a share of the art's height */
   position: absolute;
   z-index: 0;
   inset: 0;
@@ -1555,7 +2104,9 @@ body {
 }
 
 .proof-page[data-polish="off"] .proof-image__shadow,
-.proof-page[data-polish="off"] .proof-image__sheen { display: none; }
+.proof-page[data-polish="off"] .proof-image__sheen {
+  display: none;
+}
 
 /* Sheen: lighter at the top, darker at the bottom, only where the art is.
    Keep these stops in step with SHEEN_STOPS in print-images.js. */
@@ -1564,10 +2115,10 @@ body {
   z-index: 1;
   inset: 0;
   background: linear-gradient(to bottom,
-    rgb(255 255 255 / 0.14) 0%,
-    rgb(255 255 255 / 0) 40%,
-    rgb(0 0 0 / 0) 55%,
-    rgb(0 0 0 / 0.14) 100%);
+      rgb(255 255 255 / 0.14) 0%,
+      rgb(255 255 255 / 0) 40%,
+      rgb(0 0 0 / 0) 55%,
+      rgb(0 0 0 / 0.14) 100%);
   mask-image: var(--img-src);
   mask-size: 100% 100%;
   pointer-events: none;
@@ -1591,7 +2142,8 @@ body {
   padding: 0 4pt;
   background: var(--yellow-300);
   font-weight: 700;
-  color: #111111;   /* dark on yellow, whatever the page color */
+  color: #111111;
+  /* dark on yellow, whatever the page color */
 }
 
 /* Screen-only controls over the image */
@@ -1607,7 +2159,9 @@ body {
 }
 
 .proof-image:hover .proof-image__controls,
-.proof-image:focus-within .proof-image__controls { opacity: 1; }
+.proof-image:focus-within .proof-image__controls {
+  opacity: 1;
+}
 
 .proof-image__control {
   width: 30pt;
@@ -1620,7 +2174,9 @@ body {
   cursor: pointer;
 }
 
-.proof-image__control[data-drag-handle] { cursor: grab; }
+.proof-image__control[data-drag-handle] {
+  cursor: grab;
+}
 
 .proof-image__control--text {
   width: auto;
@@ -1651,8 +2207,10 @@ body {
    the right. Colors follow the Page color. */
 
 .proof-footer {
-  --footer-bg: transparent;   /* the page's color or gradient shows through */
-  --footer-ink: #111111;      /* by the bottom color: data-footer-ink on the page */
+  --footer-bg: transparent;
+  /* the page's color or gradient shows through */
+  --footer-ink: #111111;
+  /* by the bottom color: data-footer-ink on the page */
   --footer-rule: color-mix(in srgb, var(--footer-ink) 35%, var(--proof-bg-end));
   --logo-bg: #292829;
   position: relative;
@@ -1673,7 +2231,8 @@ body {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;   /* boxes stack when there's no room (e.g. an 11 x 17 page) */
+  flex-wrap: wrap;
+  /* boxes stack when there's no room (e.g. an 11 x 17 page) */
   align-items: flex-start;
   gap: 0.25in 0.3in;
   padding: 0.3in 0.4in 0.35in;
@@ -1711,7 +2270,9 @@ body {
   border-left: 0.75pt solid var(--footer-rule);
 }
 
-.proof-footer__section:first-child { border-left: 0; }
+.proof-footer__section:first-child {
+  border-left: 0;
+}
 
 /* "Material", "Inserts"… */
 .proof-footer__label {
@@ -1733,14 +2294,28 @@ body {
   padding-left: 0.75em;
   text-indent: -0.75em;
 }
-.proof-footer__list--bullets .proof-footer__item::before { content: "- "; }
+
+.proof-footer__list--bullets .proof-footer__item::before {
+  content: "- ";
+}
 
 /* Inserts: "Menu Cord holds:" (no dash) with its sizes indented under it */
-.proof-footer__list--bullets .proof-footer__item--heading { padding-left: 0; text-indent: 0; }
-.proof-footer__list--bullets .proof-footer__item--heading::before { content: none; }
-.proof-footer__list--bullets .proof-footer__item--sub { margin-left: 0.75em; }
+.proof-footer__list--bullets .proof-footer__item--heading {
+  padding-left: 0;
+  text-indent: 0;
+}
 
-.proof-footer__item { white-space: pre-wrap; }
+.proof-footer__list--bullets .proof-footer__item--heading::before {
+  content: none;
+}
+
+.proof-footer__list--bullets .proof-footer__item--sub {
+  margin-left: 0.75em;
+}
+
+.proof-footer__item {
+  white-space: pre-wrap;
+}
 
 .proof-footer__logo {
   flex: none;
@@ -1753,12 +2328,23 @@ body {
   border-radius: 64px 0px 0px 0px;
 }
 
-.proof-footer__logo-img { width: 2.5in; height: auto; }
+.proof-footer__logo-img {
+  width: 2.5in;
+  height: auto;
+}
 
 /* Black text → logo on a dark block; white text → logo on a white block */
-.proof-footer__logo-img--on-light { display: none; }
-.proof-page[data-footer-ink="light"] .proof-footer__logo-img--on-dark { display: none; }
-.proof-page[data-footer-ink="light"] .proof-footer__logo-img--on-light { display: block; }
+.proof-footer__logo-img--on-light {
+  display: none;
+}
+
+.proof-page[data-footer-ink="light"] .proof-footer__logo-img--on-dark {
+  display: none;
+}
+
+.proof-page[data-footer-ink="light"] .proof-footer__logo-img--on-light {
+  display: block;
+}
 
 /* Edit button (screen only) */
 .proof-footer__edit {
@@ -1785,14 +2371,23 @@ body {
 }
 
 .proof-page:hover .proof-footer__edit,
-.proof-footer__edit:focus-visible { opacity: 1; }
-.proof-footer__edit:hover { background: var(--accent-50); color: var(--accent-700); border-color: var(--accent-500); }
+.proof-footer__edit:focus-visible {
+  opacity: 1;
+}
+
+.proof-footer__edit:hover {
+  background: var(--accent-50);
+  color: var(--accent-700);
+  border-color: var(--accent-500);
+}
 
 
 /* ── Print: every option as its own 17 x 11 page, no margins ── */
 
 /* Copies of the proof page for printing; never shown on screen */
-.print-pages { display: none; }
+.print-pages {
+  display: none;
+}
 
 /* Laid out off screen for a moment so Save Production Art can measure where
    each image lands on its page (for print-images.js's gradient fill) */
@@ -1807,7 +2402,9 @@ body {
 
 /* Hidden proof data (see proof-page.js). Not shown on screen; in the PDF it's
    tiny white text along the top, under the header, that pdf.js can read back. */
-.state-embed { display: none; }
+.state-embed {
+  display: none;
+}
 
 @page {
   size: 17in 11in;
@@ -1821,19 +2418,32 @@ body {
 }
 
 @media print {
-  body.is-printing { height: auto; overflow: visible; background: none; }
+  body.is-printing {
+    height: auto;
+    overflow: visible;
+    background: none;
+  }
+
   .is-printing .app,
-  .is-printing .settings-dialog { display: none !important; }
-  .is-printing .print-pages { display: block; }
+  .is-printing .dialog {
+    display: none !important;
+  }
+
+  .is-printing .print-pages {
+    display: block;
+  }
 
   .print-pages .proof-page {
     transform: none;
     box-shadow: none;
     break-after: page;
-    isolation: isolate;   /* keeps the embed below the page content */
+    isolation: isolate;
+    /* keeps the embed below the page content */
   }
 
-  .print-pages .proof-page[data-orientation="portrait"] { page: portrait; }
+  .print-pages .proof-page[data-orientation="portrait"] {
+    page: portrait;
+  }
 
   .print-pages .state-embed:not(:empty) {
     display: block;
@@ -1846,17 +2456,29 @@ body {
     font-family: "Courier New", monospace;
     font-size: 4.5pt;
     line-height: 1;
-    color: var(--proof-bg);   /* invisible on the page */
+    color: var(--proof-bg);
+    /* invisible on the page */
     word-break: break-all;
   }
-  .print-pages .proof-page:last-child { break-after: auto; }
 
-  .print-pages .proof-image__label-combobox { display: none; }
-  .print-pages .proof-image__label-text { display: inline; }
+  .print-pages .proof-page:last-child {
+    break-after: auto;
+  }
+
+  .print-pages .proof-image__label-combobox {
+    display: none;
+  }
+
+  .print-pages .proof-image__label-text {
+    display: inline;
+  }
+
   .print-pages .proof-page__empty,
   .print-pages .proof-image__controls,
   .print-pages .proof-image__extra-label-control,
   .print-pages .proof-image__sheen,
   .print-pages .proof-image__warning,
-  .print-pages .proof-footer__edit { display: none !important; }
+  .print-pages .proof-footer__edit {
+    display: none !important;
+  }
 }

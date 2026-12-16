@@ -18,7 +18,7 @@ This isn't a Platinum tool, so it doesn't use the PL-shared design tokens or sid
 ## Using it
 
 - **Job details (above the canvas):** Job Number, Management Group, Property Name and Job Name. They apply to every page and print in the running header. **Link folder** starts the row and the **Save Proof** split button ends it.
-- **Top bar:** Page color, Polished / Flat (the shadow and sheen on the art; Flat by default, remembered in this browser, and the PDF follows it), Designer (remembered in this browser) and Settings.
+- **Top bar:** Page color, Polished / Flat (the shadow and sheen on the art; Flat by default, remembered in this browser, and the PDF follows it), **Export options from Photoshop** (download + how-to for the Photoshop script, see below) and Settings. (The Designer field was removed: it never printed on the proof.)
 - **Pages (left):** one page per option. Click a page to show it. Use **+** to add a page, the hover buttons to duplicate or delete it, and the grip to drag pages into a new order. Options are renumbered to match.
 - **Canvas (middle):** the selected page, scaled to fit the window.
   - **17 × 11 / 11 × 17** (canvas toolbar) sets that option's page to landscape or portrait. Each option has its own, so one PDF can mix both (11 × 17 suits tall, skinny menus with a short footer).
@@ -60,15 +60,26 @@ PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kep
 
 For layered PSDs with live effects, `photoshop/export-options.psjs` flattens every option in Photoshop and packs them into one `.opt` file. Drop that file on the tool (or pick it with **Add images**) to get every option at once. Delete the ones you don't need in the Pages panel.
 
-**Run it:** open the PSD, then double-click `export-options.psjs` (or **File › Scripts › Browse…** in Photoshop 2022 / 23.5 or later). It renders in a temporary copy, "… (export)", which it closes at the end, so your PSD isn't changed. When every image is done, it asks where to save the `.opt`.
+**Get it:** **Export options from Photoshop** in the top bar opens the team's instructions with a **Download script** button. Photoshop won't run the script from the shared server, so each designer keeps a copy in their Documents folder. A sample PSD is on the server: `/Volumes/unequivocalcmp/CMP/CMP In House/Bindery Guidance/Bindery Proofing`. Keep the dialog in step with this section.
 
-**Set up the PSD** (read from the top of the Layers panel down):
+**Versions:** `SCRIPT_VERSION` at the top of the script is written into every `.opt` (`scriptVersion`). When an `.opt` is loaded, `script-version.js` reads the current version from `photoshop/export-options.psjs` on the site; if the file's version is older (or missing: made before versions), a warning notice says so, and its **Get the new script** button opens the dialog. **When you change the script, bump `SCRIPT_VERSION`** (keep the line's exact form, `const SCRIPT_VERSION = '1.0.0';`) and publish. Nothing else needs updating. The images in an older `.opt` still load normally.
 
-- Each top-level group is an option. Its name isn't used.
-- Each group inside an option is a location. Its name becomes the image's label (EXTERIOR → "Exterior" when the label list has it).
-- In a group named **VARIABLE**, each layer or group is a variant, and the option is exported once per variant. With more than one VARIABLE group in an option, you get every combination.
-- The option, location and VARIABLE groups are switched on for each render, whatever their eye icon says. Every other layer keeps its own visibility, so a hidden layer stays out.
-- A location without a VARIABLE group is rendered once and shared by all of that option's variants.
+**Run it:** open the PSD, then **File › Scripts › Browse…** and pick `export-options.psjs` (Photoshop 2022 / 23.5 or later). It renders in a temporary copy, "… (export)", which it closes at the end, so your PSD isn't changed. When every image is done, it asks where to save the `.opt`.
+
+**Keyboard shortcut:** a `.psjs` in Photoshop's Presets/Scripts folder doesn't show in the File › Scripts menu (only `.jsx` does), so it can't get a menu shortcut. Instead, record an action that runs the script (File › Scripts › Browse… while recording) and give the action a Function Key. The action stores the script's path, so it has to be recorded again if the script moves.
+
+**Set up the PSD.** Groups are read by a prefix on their name (any case, space after the colon optional; with no name the colon can go too: `OPTION`, `VARIANTS`):
+
+| Group name | Where | What it does |
+|---|---|---|
+| `option: Name` | Top level | One option (page). The name is used in image keys only. |
+| `view: Exterior` | Directly inside an option | One image. The name after the colon is its label (Exterior → "Exterior" as spelled in the label list). |
+| `variants: Name` | Anywhere inside a view, also inside plain groups | Each layer or group inside is a variant; the option is exported once per variant. More than one variants group in an option gives every combination. |
+| No prefix | Anywhere | Plain art: keeps its own visibility, so a visible one shows in every image at its level (top level: every option; in an option: every view). |
+
+- Option, view and variants groups are switched on for each render (and the other options and views off), whatever their eye icon says.
+- A view without a variants group is rendered once and shared by all of that option's variants.
+- Variants groups inside a variant aren't read. Prefixed groups in the wrong place, and groups still named `VARIABLE` (the convention before prefixes, no longer read), are listed in the script's final message.
 - Each render is trimmed to its visible pixels, shadows and glows included, so it shows at its real size. It's saved as an 8-bit RGB PNG at the document's resolution.
 
 **After reloading a saved rendering**, dropping the `.opt` back in fills that rendering's images in and keeps the specs. A newer `.opt` than the rendering raises the **Artwork updated** flag, the same as a changed PSD. The file format is described at the top of `opt-import.js`.
@@ -139,6 +150,8 @@ A toast at the bottom of the window shows where the lists came from. It fades ou
 | `psd-import.js` | Reads PSD/PNG/JPG files and checks them |
 | `opt-import.js` | Reads `.opt` options files from the Photoshop script |
 | `photoshop/export-options.psjs` | Photoshop script: flattens every option into one `.opt` file |
+| `script-dialog.js` | Opens/closes the Photoshop script dialog (download + instructions; the content is static markup in `index.html`) and shows the script's version |
+| `script-version.js` | Reads the current script version from `photoshop/export-options.psjs`; flags `.opt` files made with an older script |
 | `cmyk-convert.js` | Converts CMYK PSDs to RGB with their color profile (Little CMS) |
 | `folder-link.js` | Links the proof's art folder for this session (Chrome/Edge only) |
 | `bindery-proofing.js` | The option editor: one location form per image (each with the four tables and their empty last row), the material Name list, footer content |
@@ -165,8 +178,6 @@ Like the MCS, **Save Proof** writes the proof's data into the PDF as tiny white 
 Location forms come back before their images do. Until an image is back on the page, its form shows "Image not added: cover.psd" and a ✕ to remove it; its specs still print. When the image comes back (from the linked folder, or dropped in by hand), the form is matched to it by file name. **Drop that PDF anywhere on the tool** to reload it. The PDF is read with pdf.js, the same version the MCS loads from cdnjs. If you already have work open, it asks before replacing it.
 
 Images aren't stored in the PDF, because they'd make it huge. Their labels and file names are. If the job's folder is linked, the images are added back automatically (see below). Otherwise a message lists which images each option had (e.g. "Option 1: Cover, Interior") so you can drop them back in.
-
-**Designer** is remembered in this browser and filled in automatically, like the MCS. It uses the same storage key (`mcs_designer`), so the two tools share it when they're opened from the same address.
 
 ## Linking the proof's folder
 

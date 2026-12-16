@@ -17,7 +17,7 @@
        the same delegated event handlers (bindery-proofing.js). -->
   <form class="app" id="proof-form" novalidate>
 
-    <!-- ════════════ JobBar — app title, page color, designer, settings ════════════ -->
+    <!-- ════════════ JobBar — app title, page color, polish, Photoshop script, settings ════════════ -->
     <header class="job-bar" aria-labelledby="job-bar-title">
       <h1 class="job-bar__title" id="job-bar-title">Proof Builder</h1>
 
@@ -46,11 +46,12 @@
         <button type="button" class="segmented__btn" data-polish="off" aria-pressed="true">Flat</button>
       </div>
 
-      <!-- Designer stays up here: it's about who's making the proof, not the job -->
-      <div class="job-bar__designer">
-        <label class="visually-hidden" for="designer">Designer</label>
-        <input class="field" id="designer" name="designer" type="text" placeholder="Designer" />
-      </div>
+      <!-- Opens the ScriptDialog: download + how to use the Photoshop export script.
+           --chrome: chrome gradient edge that turns once on load and on hover (CSS only);
+           the label sits on the white __interior -->
+      <button type="button" class="button-secondary button-secondary--chrome" id="script-open" aria-haspopup="dialog">
+        <span class="button-secondary__interior">Export options from Photoshop</span>
+      </button>
 
       <button type="button" class="icon-btn" id="settings-open" aria-label="Settings" title="Settings" aria-haspopup="dialog">
         <i class="fa-solid fa-gear" aria-hidden="true"></i>
@@ -359,9 +360,9 @@
 
 
   <!-- ════════════ SettingsDialog ════════════ -->
-  <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
-    <header class="settings-dialog__header">
-      <h2 class="settings-dialog__title" id="settings-title">Settings</h2>
+  <dialog class="dialog settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <header class="dialog__header">
+      <h2 class="dialog__title" id="settings-title">Settings</h2>
       <button type="button" class="icon-btn" data-action="close-settings" aria-label="Close settings">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
@@ -394,6 +395,92 @@
     </section>
   </dialog>
   <!-- ════════════ /SettingsDialog ════════════ -->
+
+
+  <!-- ════════════ ScriptDialog — download + instructions for photoshop/export-options.psjs.
+       Static content; script-dialog.js opens/closes it and fills in the version. ════════════ -->
+  <dialog class="dialog script-dialog" id="script-dialog" aria-labelledby="script-title">
+    <header class="dialog__header">
+      <h2 class="dialog__title" id="script-title">Photoshop export script</h2>
+      <button type="button" class="icon-btn" data-action="close-script" aria-label="Close">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="script-guide">
+      <!-- Download (same-origin link, so the download attribute works).
+           The version is filled in by script-dialog.js from the script itself. -->
+      <div class="script-guide__download">
+        <a class="button-save" href="photoshop/export-options.psjs" download="export-options.psjs">Download script</a>
+        <p class="script-guide__hint">
+          <span data-script-version></span>Save it in your Documents folder
+        </p>
+      </div>
+
+      <!-- SampleFile: a PSD already set up for the script (shared server) -->
+      <p class="script-guide__text">
+        Sample file:
+        <code class="script-guide__code script-guide__path">/Volumes/unequivocalcmp/CMP/CMP In House/Bindery Guidance/Bindery Proofing</code>
+        Copy the <code class="script-guide__code">.psd</code> file to your desktop to experiment.
+      </p>
+
+      <!-- GuideSection: Set up the PSD -->
+      <section class="script-guide__section" aria-labelledby="script-setup">
+        <h3 class="script-guide__heading" id="script-setup">1. Set up the PSD</h3>
+
+        <!-- LayersExample: screenshot of a set-up PSD, with what the script does with it -->
+        <figure class="script-guide__example">
+          <img class="script-guide__example-image" src="assets/script-layers-example.png" width="278" height="552"
+            alt="Photoshop Layers panel: group OPTION holding Layer 1, VIEW: FRONT and VIEW: BACK; group OPTION: LATIGO holding VIEW: FRONT with a VARIANTS group of two layers, VIEW: BACK, and the layer 8/9 Latigo Burgundy F." />
+          <figcaption class="script-guide__example-caption">
+            <p class="script-guide__text"><b>What this PSD exports: 3 pages, 5 images.</b></p>
+            <ul class="script-guide__list">
+              <li><b>OPTION</b> is page 1. It doesn’t need a name.</li>
+              <li><b>Layer 1</b> has no prefix and sits directly in the option, so it’s in both of page 1’s images.</li>
+              <li><b>VIEW: FRONT</b> and <b>VIEW: BACK</b> are page 1’s two images, labeled FRONT and BACK.</li>
+              <li><b>OPTION: LATIGO</b> has a <b>VARIANTS</b> group with two layers, so it’s exported twice: pages 2 and 3, one for each Bank_Bourbon layer.</li>
+              <li>Latigo’s <b>VIEW: BACK</b> has no variants, so pages 2 and 3 share the same back image.</li>
+              <li><b>8/9 Latigo Burgundy F</b> has no prefix and sits directly in the option, so it’s in every Latigo image, front and back.</li>
+            </ul>
+          </figcaption>
+        </figure>
+
+        <ul class="script-guide__list">
+          <li>Layer visibility only matters for layers that are not OPTION, VIEW or VARIANTS groups.</li>
+          <li>Layer names are case insensitive.</li>
+        </ul>
+      </section>
+
+      <!-- GuideSection: Run it -->
+      <section class="script-guide__section" aria-labelledby="script-run">
+        <h3 class="script-guide__heading" id="script-run">2. Run it</h3>
+        <ol class="script-guide__list script-guide__list--steps">
+          <li>Open the PSD.</li>
+          <li>Choose <b>File › Scripts › Browse…</b> and pick <code class="script-guide__code">export-options.psjs</code> from your Documents folder, or press your shortcut if you have defined one.</li>
+          <li>Wait while Photoshop renders each image.</li>
+          <li>It will export a file with the extension <code class="script-guide__code">.opt</code> and ask you where to save. This contains all of your options in one tidy package, so keep it in the workup folder. Drop it here (or select it using <b>Add images</b>) and your options will load up automatically!</li>
+        </ol>
+      </section>
+
+      <!-- Tip: reloading a saved proof -->
+      <p class="script-guide__tip">
+        <b>Tip:</b> After reopening a saved proof, drop the same <code class="script-guide__code">.opt</code> back in to
+        bring the images back. If it was exported again since, the page is flagged <b>Artwork updated</b> so you can check the specs.
+      </p>
+
+      <!-- GuideSection: Keyboard shortcut -->
+      <section class="script-guide__section" aria-labelledby="script-shortcut">
+        <h3 class="script-guide__heading" id="script-shortcut">3. Add a keyboard shortcut (optional)</h3>
+        <ol class="script-guide__list script-guide__list--steps">
+          <li>Open a PSD that’s set up for export (the sample file works), then choose <b>Window › Actions</b>.</li>
+          <li>Click <b>Create new action</b> (+). Name it <b>Export Options</b>, choose a shortcut combination, then click <b>Record</b>.</li>
+          <li>Run the script (<b>File › Scripts › Browse…</b>). When it asks where to save, click Cancel.</li>
+          <li>Click <b>Stop recording</b> (■). The action should have one step, <b>Scripts</b>. Delete any other steps.</li>
+        </ol>
+      </section>
+    </div>
+  </dialog>
+  <!-- ════════════ /ScriptDialog ════════════ -->
 
 
   <!-- ════════════════════════════════════════════════════════════
@@ -759,6 +846,8 @@
   <script src="combobox.js"></script>
   <script src="sortable.js"></script>
   <script src="saved-suggestions.js"></script>
+  <script src="script-version.js"></script>
+  <script src="script-dialog.js"></script>
   <script src="vendor/ag-psd-31.0.3.js"></script>
   <script src="cmyk-convert.js"></script>
   <script src="psd-import.js"></script>
@@ -774,12 +863,16 @@
   ────────────────────────────────────────────────────────────────
   Components (HTML here → CSS in bindery-proofing.css):
     App shell         → form.app                     → .app (grid: job bar / pages / canvas / drawer)
-    JobBar            → header.job-bar (title, footer style, designer, settings) → .job-bar, .segmented
+    JobBar            → header.job-bar (title, page color, polish, Export options from Photoshop, settings)
+                                                     → .job-bar, .segmented, .button-secondary--chrome
     DataSourceStatus  → div.data-status (toast, bottom of the window) → .data-status
     JobDetails        → section.job-details (above the canvas toolbar; Link folder, job fields, Save split button) → .job-details, .field
     SaveSplitButton   → div.split-button (Save Proof + menu with Save Production Art) → .split-button, .button-save
     FolderLink        → div.folder-link (inside JobDetails; states via data-state) → .folder-link, .button-secondary
-    SettingsDialog    → dialog#settings-dialog + #tpl-saved-item → .settings-dialog, .saved-list
+    SettingsDialog    → dialog#settings-dialog + #tpl-saved-item → .dialog, .settings-dialog, .saved-list
+    ScriptDialog      → dialog#script-dialog (static instructions + download; script-dialog.js) → .dialog, .script-dialog, .script-guide
+    ScriptVersion     → script-version.js (no markup): reads the script's version; an older .opt shows a warning notice
+                        whose action opens the ScriptDialog
     PagesPanel        → nav.pages-panel + #tpl-page-item (incl. PageFlags: art changed / not in folder) → .pages-panel, .page-item
     Canvas            → main.canvas (toolbar: page name, orientation, image layout, Edit option, Add images; notices; stage) → .canvas, .notices
     ProductionGroup   → #tpl-production-group (Save Production Art pages only) → .proof-page__art-group

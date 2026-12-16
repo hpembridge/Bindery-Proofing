@@ -2,55 +2,101 @@
 // Run in Photoshop: File › Scripts › Browse… → this file (Photoshop 2022 / 23.5
 // or later). Photoshop does the flattening, so live layer effects, smart
 // objects and pattern overlays come out exactly as they look on screen.
+// The tool has the same instructions for the team: Photoshop script (top bar).
 //
-// How the layers are read (top of the Layers panel first):
+// Groups are read by a prefix on their name (any case, space after the colon
+// optional; the colon can go too when there's no name: "OPTION", "VARIANTS").
+// Top of the Layers panel first:
 //
-//   LATIGO                  ← option: every top-level group (its name isn't used)
-//     EXTERIOR              ← location: every group inside an option; its name
-//       Latigo Burgundy F       becomes the image's label in the tool
-//       VARIABLE            ← every layer or group inside a group named VARIABLE
-//         GOLD FOIL             is a variant: the option is exported once per
-//         DEBOSS                variant (with two VARIABLE groups, once per combination)
-//     INTERIOR
-//   NAPA
+//   option: LATIGO          ← option: a top-level group; one page in the tool
+//     Shadow                ← no prefix: just art, shown in every view of LATIGO
+//     view: Exterior        ← view: a group directly inside an option; one image.
+//       Latigo Burgundy F       The name after "view:" becomes the image's label
+//       variants: Decoration  ← each layer or group inside is a variant: the option
+//         Gold Foil               is exported once per variant (with two variants
+//         Deboss                  groups, once per combination)
+//     view: Interior        ← no variants: rendered once, shared by every variant
+//   option: NAPA
 //     …
+//   Backdrop                ← no prefix at the top: shown in every option
 //
-//   • Each render shows one option's one location, with one variant picked in
-//     each of its VARIABLE groups. Those groups are switched on for the render
-//     whatever their eye icon says; every other layer keeps its own visibility,
-//     so a layer you've hidden stays out.
-//   • Layers outside a location (loose layers at the top level, or directly in
-//     an option) also keep their own visibility, so a visible one shows in
-//     every render.
-//   • A location without a VARIABLE group is rendered once and shared by all
-//     of that option's variants (Latigo's Interior in both Gold Foil and Deboss).
+//   • Each render shows one option's one view, with one variant picked in each
+//     of its variants groups. Those groups (and the option and view) are
+//     switched on for the render whatever their eye icon says. Every other
+//     option and view is switched off. Everything without a prefix keeps its
+//     own visibility, so a layer you've hidden stays out.
+//   • A variants group can sit anywhere inside a view, also inside plain
+//     groups. Variants groups inside a variant aren't read (yet).
 //   • Each render is trimmed to its visible pixels (shadows and glows included),
 //     so its size in the tool is the art's real size. Saved as 8-bit RGB PNG.
 //   • Your document is never changed: the script works in a temporary copy
 //     ("… (export)") and closes it at the end, without saving.
 //   • It asks where to save the .opt once every image is rendered, so a
 //     cancelled or failed export never leaves an empty file behind.
+//   • Prefixed groups in the wrong place, and groups still named VARIABLE
+//     (the old convention), are listed in the final message.
 //
 // The .opt format is described in opt-import.js (the tool's reader).
+//
+// VERSION: bump SCRIPT_VERSION below whenever this file changes, then publish.
+// Every .opt records the version that made it; the tool reads the version
+// from this file on the site (script-version.js) and, when an .opt is older,
+// asks the designer to download the new script.
 
 const { app, core, action, constants } = require('photoshop');
 const { localFileSystem: fs, formats } = require('uxp').storage;
 
-const VARIABLE = /^variable$/i;
+// "option: LATIGO", "VIEW:Exterior", "variants: Decoration", or the word on
+// its own ("OPTION", "VARIANTS") when the group needs no name
+const PREFIX = /^(option|view|variants)\s*(?::\s*(.*))?$/i;
+const OLD_VARIABLE = /^variable$/i;   // the convention before prefixes
+const SCRIPT_VERSION = '1.0.0';   // keep this exact form: script-version.js reads it
 const PNG_COMPRESSION = 6;   // 0 (fast, large) – 9 (slow, small)
 
 const isGroup = layer => layer.kind === constants.LayerKind.GROUP;
 const childrenOf = parent => Array.from(parent.layers || []);
 const groupsIn = parent => childrenOf(parent).filter(isGroup);
 
-// VARIABLE groups anywhere inside a location (not inside another VARIABLE),
-// top to bottom
-function variableGroups(parent, out = []) {
+// A group's role ('option' | 'view' | 'variants') and the name after the
+// prefix; '' for everything else (plain art)
+function roleOf(layer) {
+  const m = isGroup(layer) && PREFIX.exec(layer.name.trim());
+  return m ? m[1].toLowerCase() : '';
+}
+function nameOf(layer) {
+  const m = PREFIX.exec(layer.name.trim());
+  return (m ? m[2] || '' : layer.name).trim();
+}
+const groupsWithRole = (parent, role) => groupsIn(parent).filter(g => roleOf(g) === role);
+
+// variants groups anywhere inside a view (through plain groups, not inside
+// another variants group), top to bottom
+function variantGroups(parent, out = []) {
   groupsIn(parent).forEach(group => {
-    if (VARIABLE.test(group.name.trim())) out.push(group);
-    else variableGroups(group, out);
+    const role = roleOf(group);
+    if (role === 'variants') out.push(group);
+    else if (!role) variantGroups(group, out);
   });
   return out;
+}
+
+// Prefixed groups the script will skip, and old VARIABLE groups, so the
+// final message can say what to fix
+function problems(doc) {
+  const found = [];
+  const note = text => { if (!found.includes(text)) found.push(text); };
+  (function walk(parent, inOption, inView, inVariants) {
+    groupsIn(parent).forEach(g => {
+      const role = roleOf(g), name = '“' + g.name.trim() + '”';
+      if (role === 'option' && parent !== doc) note(name + ' is inside another group. Options go at the top of the Layers panel.');
+      if (role === 'view' && !(inOption && !inView && roleOf(parent) === 'option')) note(name + ' isn’t directly inside an option: group.');
+      if (role === 'variants' && !inView) note(name + ' isn’t inside a view: group, so it’s exported as is.');
+      if (role === 'variants' && inVariants) note(name + ' is inside another variants group. Only the outer one is read.');
+      if (!role && OLD_VARIABLE.test(g.name.trim())) note(name + ' uses the old name. Rename it “variants:”.');
+      walk(g, inOption || role === 'option', inView || role === 'view', inVariants || role === 'variants');
+    });
+  })(doc, false, false, false);
+  return found;
 }
 
 // [[a, b], [c, d]] → [[a, c], [a, d], [b, c], [b, d]]
@@ -59,28 +105,29 @@ const combinations = lists => lists.reduce(
 
 // ── Read the document into options and renders ──
 function plan(doc) {
-  const renders = new Map();   // key → { key, label, option, location, picks: Map(VARIABLE group → variant) }
+  const renders = new Map();   // id → { key, label, option, view, picks: Map(variants group → variant) }
   const options = [];
   const usedKeys = new Set();
 
-  groupsIn(doc).forEach(option => {
-    const locations = groupsIn(option).filter(g => !VARIABLE.test(g.name.trim()));
-    if (!locations.length) return;
-    const vars = locations.map(loc => variableGroups(loc).filter(v => childrenOf(v).length));
-    const allVars = vars.flat();
+  groupsWithRole(doc, 'option').forEach((option, oi) => {
+    const views = groupsWithRole(option, 'view');
+    if (!views.length) return;
+    const sets = views.map(view => variantGroups(view).filter(v => childrenOf(v).length));
+    const allSets = sets.flat();
 
-    combinations(allVars.map(childrenOf)).forEach(combo => {
-      const pick = new Map(allVars.map((v, i) => [v, combo[i]]));
-      options.push(locations.map((loc, li) => {
-        const picks = new Map(vars[li].map(v => [v, pick.get(v)]));
-        const id = [loc.id, ...[...picks.values()].map(l => l.id)].join('/');
+    combinations(allSets.map(childrenOf)).forEach(combo => {
+      const pick = new Map(allSets.map((v, i) => [v, combo[i]]));
+      options.push(views.map((view, vi) => {
+        const picks = new Map(sets[vi].map(v => [v, pick.get(v)]));
+        const id = [view.id, ...[...picks.values()].map(l => l.id)].join('/');
         if (!renders.has(id)) {
-          // Readable, unique key: "LATIGO › EXTERIOR › GOLD FOIL"
-          const base = [option.name, loc.name, ...[...picks.values()].map(l => l.name)].map(s => s.trim()).join(' › ');
+          // Readable, unique key: "LATIGO › Exterior › Gold Foil"
+          const base = [nameOf(option) || 'Option ' + (oi + 1), nameOf(view), ...[...picks.values()].map(l => l.name.trim())]
+            .filter(Boolean).join(' › ');
           let key = base, n = 2;
           while (usedKeys.has(key)) key = base + ' (' + n++ + ')';
           usedKeys.add(key);
-          renders.set(id, { key, label: loc.name.trim(), option, location: loc, picks });
+          renders.set(id, { key, label: nameOf(view) || 'Image', option, view, picks });
         }
         return renders.get(id).key;
       }));
@@ -95,11 +142,11 @@ function plan(doc) {
 const same = (a, b) => !!a && !!b && a.id === b.id;
 
 function show(doc, render) {
-  childrenOf(doc).forEach(l => { if (isGroup(l)) l.visible = same(l, render.option); });
-  groupsIn(render.option).forEach(g => { g.visible = same(g, render.location); });
+  groupsWithRole(doc, 'option').forEach(g => { g.visible = same(g, render.option); });
+  groupsWithRole(render.option, 'view').forEach(g => { g.visible = same(g, render.view); });
   render.picks.forEach((variant, group) => {
-    // the VARIABLE group and every group between it and the location
-    for (let p = group; p && !same(p, render.location); p = p.parent) p.visible = true;
+    // the variants group and every group between it and the view
+    for (let p = group; p && !same(p, render.view); p = p.parent) p.visible = true;
     childrenOf(group).forEach(l => { l.visible = same(l, variant); });
   });
 }
@@ -167,8 +214,13 @@ async function main() {
   if (!doc) { await app.showAlert('Open the PSD to export first.'); return; }
 
   // Quick check on the original before any work
+  const warnings = problems(doc);
+  const list = items => items.slice(0, 6).map(t => '\n• ' + t).join('') +
+    (items.length > 6 ? '\n• …and ' + (items.length - 6) + ' more' : '');
   if (!plan(doc).options.length) {
-    await app.showAlert('No options found. Put each option in a top-level group, with a group inside it for each location (Exterior, Interior…).');
+    await app.showAlert('Nothing to export. Name each option group “option: Name”, each image group inside it ' +
+      '“view: Exterior” (or Interior…), and any group to swap through “variants: Name”. ' +
+      'Groups without a prefix are exported as part of the art.' + list(warnings));
     return;
   }
 
@@ -202,6 +254,7 @@ async function main() {
         images: renders.length,
         buffer: pack({
           format: 'bindery-proofing-options',
+          scriptVersion: SCRIPT_VERSION,
           version: 1,
           source: doc.name,
           exported: new Date().toISOString(),
@@ -220,7 +273,9 @@ async function main() {
   if (!target) return;
   await target.write(result.buffer, { format: formats.binary });
   await app.showAlert('Exported ' + result.options + ' option' + (result.options === 1 ? '' : 's') +
-    ' (' + result.images + ' image' + (result.images === 1 ? '' : 's') + ') to ' + target.name + '.');
+    ' (' + result.images + ' image' + (result.images === 1 ? '' : 's') + ') to ' + target.name +
+    ' with Export Options ' + SCRIPT_VERSION + '.' +
+    (warnings.length ? '\n\nCheck these groups (they were exported as plain art):' + list(warnings) : ''));
 }
 
 // Wait for the export to finish (top-level await), so Photoshop doesn't end

@@ -779,7 +779,6 @@
 
   function captureState() {
     const job = readJob();
-    job.designer = val(form, '#designer');
     return {
       v: STATE_VERSION,
       d: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
@@ -857,7 +856,6 @@
     setField('management-group', job.managementGroup);
     setField('customer', job.customer);
     setField('job-description', job.jobDescription);
-    if (job.designer) setField('designer', job.designer);
     // Before version 8: a light or dark footer → the matching page color
     setPageColor(state.pageColor || (state.theme === 'dark' ? '#292829' : '#ffffff'), state.pageColorEnd || '');
     optSource = state.source || '';
@@ -956,6 +954,7 @@
       renderPages();
       notice('info-done', 'Added ' + added + ' image' + (added === 1 ? '' : 's') + ' from ' + file.name + '.');
       reportFlags();
+      checkScriptVersion(opt, file);
       return;
     }
 
@@ -973,6 +972,19 @@
     select(cards()[0]);
     notice('info-done', 'Loaded ' + opt.options.length + ' option' + (opt.options.length === 1 ? '' : 's') +
       ' from ' + file.name + '. Delete any you don’t need in the Pages panel.');
+    checkScriptVersion(opt, file);
+  }
+
+  // An .opt made by an older export script (or one from before versions):
+  // ask for the new script. The images are fine either way; this is so the
+  // designer's next export uses the current script. (script-version.js)
+  async function checkScriptVersion(opt, file) {
+    const latest = await window.ScriptVersion.latest();
+    if (!window.ScriptVersion.isOutdated(opt.scriptVersion, latest)) return;
+    notice('warning', file.name + ' was made with ' +
+      (opt.scriptVersion ? 'version ' + opt.scriptVersion + ' of the Photoshop script' : 'an older Photoshop script') +
+      '. Version ' + latest + ' is out: download it and replace your copy before your next export.',
+      { action: { label: 'Get the new script', run: () => window.ScriptDialog.open() } });
   }
 
 
@@ -1326,16 +1338,6 @@
     if (!btn) return;
     setPolish(btn.dataset.polish);
     try { localStorage.setItem(POLISH_KEY, btn.dataset.polish); } catch (err) { /* not saved */ }
-  });
-
-  // Designer: remembered in this browser and filled in automatically, like
-  // the MCS (same localStorage key, so the two tools share it when they're
-  // served from the same address).
-  const DESIGNER_KEY = 'mcs_designer';
-  const designer = document.getElementById('designer');
-  try { designer.value = localStorage.getItem(DESIGNER_KEY) || ''; } catch (err) { /* storage unavailable */ }
-  designer.addEventListener('input', () => {
-    try { localStorage.setItem(DESIGNER_KEY, designer.value); } catch (err) { /* not saved */ }
   });
 
   // Reorder pages → reorder the option cards to match
