@@ -160,7 +160,7 @@
         <!-- With a linked folder, Add images opens the file picker in that folder (proof-page.js) -->
         <label class="button-secondary" data-add-images>
           <i class="fa-solid fa-image" aria-hidden="true"></i> Add images
-          <input class="visually-hidden" id="image-input" type="file" accept=".psd,image/png,image/jpeg" multiple />
+          <input class="visually-hidden" id="image-input" type="file" accept=".psd,image/png,image/jpeg,.opt" multiple />
         </label>
       </div>
 
@@ -194,7 +194,7 @@
             <div class="proof-page__empty" id="proof-empty">
               <i class="fa-solid fa-file-arrow-up proof-page__empty-icon" aria-hidden="true"></i>
               <p class="proof-page__empty-text">Drop PSD files here</p>
-              <p class="proof-page__empty-hint">or use Add images. PNG and JPG work too.</p>
+              <p class="proof-page__empty-hint">or use Add images. PNG, JPG and .opt files from the Photoshop script work too.</p>
             </div>
 
             <!-- ProofFooter: full width, height follows its content -->
@@ -762,6 +762,7 @@
   <script src="vendor/ag-psd-31.0.3.js"></script>
   <script src="cmyk-convert.js"></script>
   <script src="psd-import.js"></script>
+  <script src="opt-import.js"></script>
   <script src="print-images.js"></script>
   <script src="folder-link.js"></script>
   <script src="bindery-proofing.js"></script>
@@ -811,6 +812,9 @@
                                             (end empty = solid); inks (black/white) and the contrast
                                             warning are derived from them (a pure function)
     • PSD/PNG/JPG import + checks (psd-import.js, ag-psd) → an import service
+    • Options file import (opt-import.js; .opt made by photoshop/export-options.psjs) → same import service.
+        Replaces the proof with one option per entry (loadOptFile in proof-page.js), or, after a
+        reloaded rendering, fills its images back in by key
     • CMYK → RGB with the file's color profile (cmyk-convert.js, lcms-wasm) → part of that import service
                                             (npm lcms-wasm; serve lcms.wasm as an asset next to lcms.js)
     • Fit-to-page scaling (fitImages)     → a helper run after layout

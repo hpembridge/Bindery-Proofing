@@ -56,6 +56,23 @@ Images are kept only until the page is reloaded. A [linked folder](#linking-the-
 
 PSDs are read with **ag-psd** (MIT license, `vendor/ag-psd-31.0.3.js`). It's kept in the repo so the tool works offline and doesn't change unexpectedly. Five places are patched (search for "Bindery Proofing patch"): CMYK is added to `supportedColorModes` (ag-psd has the CMYK → RGB conversion but refused CMYK files before reaching it); CMYK files with more than 4 channels are read, skipping the extras; CMYK transparency is no longer flipped (it made those images fully transparent); `readPsd` takes a `globalAlpha` option, so transparency still works when the layer section is skipped; and the raw CMYK pixels are kept on the result (`psd.cmykImageData`) for `cmyk-convert.js`. Re-apply the patches if the file is ever updated.
 
+### Options files (.opt) from Photoshop
+
+For layered PSDs with live effects, `photoshop/export-options.psjs` flattens every option in Photoshop and packs them into one `.opt` file. Drop that file on the tool (or pick it with **Add images**) to get every option at once. Delete the ones you don't need in the Pages panel.
+
+**Run it:** open the PSD, then double-click `export-options.psjs` (or **File › Scripts › Browse…** in Photoshop 2022 / 23.5 or later). It renders in a temporary copy, "… (export)", which it closes at the end, so your PSD isn't changed. When every image is done, it asks where to save the `.opt`.
+
+**Set up the PSD** (read from the top of the Layers panel down):
+
+- Each top-level group is an option. Its name isn't used.
+- Each group inside an option is a location. Its name becomes the image's label (EXTERIOR → "Exterior" when the label list has it).
+- In a group named **VARIABLE**, each layer or group is a variant, and the option is exported once per variant. With more than one VARIABLE group in an option, you get every combination.
+- The option, location and VARIABLE groups are switched on for each render, whatever their eye icon says. Every other layer keeps its own visibility, so a hidden layer stays out.
+- A location without a VARIABLE group is rendered once and shared by all of that option's variants.
+- Each render is trimmed to its visible pixels, shadows and glows included, so it shows at its real size. It's saved as an 8-bit RGB PNG at the document's resolution.
+
+**After reloading a saved rendering**, dropping the `.opt` back in fills that rendering's images in and keeps the specs. A newer `.opt` than the rendering raises the **Artwork updated** flag, the same as a changed PSD. The file format is described at the top of `opt-import.js`.
+
 ### CMYK colors
 
 ag-psd's own CMYK → RGB step is a simple formula with no color profile. Rich, heavy-ink colors come out far too dark with it. So `cmyk-convert.js` redoes that step with **Little CMS**, the open-source color engine, compiled to WebAssembly (**lcms-wasm**, MIT license, `vendor/lcms-wasm-1.0.5/`): from the profile embedded in the PSD to sRGB, relative colorimetric with black point compensation, which are Photoshop's defaults. `lcms.js` loads `lcms.wasm` from its own folder, and only the first time a CMYK file is added. The console logs the profile used, e.g. `[psd-import] cover.psd · CMYK converted with U.S. Web Coated (SWOP) v2`.
@@ -120,6 +137,8 @@ A toast at the bottom of the window shows where the lists came from. It fades ou
 | `bindery-proofing.css` | All styles, in component order |
 | `proof-page.js` | Pages panel, canvas, image fitting, footer, Edit drawer, Save Proof, Save Production Art |
 | `psd-import.js` | Reads PSD/PNG/JPG files and checks them |
+| `opt-import.js` | Reads `.opt` options files from the Photoshop script |
+| `photoshop/export-options.psjs` | Photoshop script: flattens every option into one `.opt` file |
 | `cmyk-convert.js` | Converts CMYK PSDs to RGB with their color profile (Little CMS) |
 | `folder-link.js` | Links the proof's art folder for this session (Chrome/Edge only) |
 | `bindery-proofing.js` | The option editor: one location form per image (each with the four tables and their empty last row), the material Name list, footer content |

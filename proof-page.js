@@ -2,6 +2,7 @@
 // Each option is one page. This file:
 //   • lists the options in the Pages panel (select, add, duplicate, delete, reorder)
 //   • shows the selected option on the 17 x 11 canvas, scaled to fit the window
+//   • takes an .opt from the Photoshop script (opt-import.js): every option at once
 //   • takes dropped PSD/PNG/JPG files (psd-import.js) and scales them together
 //     to fit the art area, labeling each "Shown at X%"
 //   • fills the footer live from the job fields and the option's form
@@ -791,6 +792,7 @@
         extras: extrasOf(i).map(x => ({ label: x.label, x: Math.round(x.x * 1000) / 1000 })),
       }))),
       folder: folder.handle ? folder.handle.name : '',
+      source: optSource,   // the PSD an options file was exported from ('' if none)
     };
   }
 
@@ -858,6 +860,7 @@
     if (job.designer) setField('designer', job.designer);
     // Before version 8: a light or dark footer → the matching page color
     setPageColor(state.pageColor || (state.theme === 'dark' ? '#292829' : '#ffffff'), state.pageColorEnd || '');
+    optSource = state.source || '';
 
     // Version 5 = these spec tables (6 = split by location; a version 5
     // option comes back as one unlabeled location). Older PDFs used an
@@ -874,6 +877,14 @@
     notice('info-done', 'Reloaded ' + fileName + (state.d ? ' (saved ' + state.d + ')' : '') + '.');
 
     if (!missingSummary()) return;
+    // Images that came from an options file (their keys read "LATIGO › EXTERIOR"):
+    // the .opt brings them back, not the folder
+    const fromOpt = cards().some(card => (missing.get(card) || []).some(m => (m.file || '').includes(' › ')));
+    if (fromOpt) {
+      notice('warning', 'Drop the options file (.opt) back in to add the images' +
+        (state.source ? ' (it was exported from ' + state.source + ')' : '') + ' — ' + missingSummary() + '.');
+      return;
+    }
     if (folder.handle) { fillFromFolder(); return; }
     notice('warning', (window.FolderLink.supported ? 'Link the job’s folder' +
       (state.folder ? ' (it was ' + state.folder + ')' : '') + ' to add the images, or drop them in — ' : 'Drop the images back in — ') +
@@ -886,6 +897,82 @@
       const list = missing.get(card) || [];
       return list.length ? 'Option ' + (i + 1) + ': ' + list.map(m => m.label).join(', ') : '';
     }).filter(Boolean).join('; ');
+  }
+
+
+  // ══ Options file (.opt from the Photoshop script, opt-import.js) ══
+  // One file with every option already flattened in Photoshop:
+  //   • normally it replaces the proof: one option per entry, its images in
+  //     order, each labeled with its location (EXTERIOR → "Exterior" when the
+  //     label list has it)
+  //   • after reloading a saved rendering, it fills that proof's images back
+  //     in instead (matched by the image's key, which is saved in the PDF as
+  //     its file name), so the specs are kept. A re-exported file newer than
+  //     the rendering raises the "Artwork updated" flag, like a changed PSD.
+
+  // A location name → the label list's spelling, if it's on the list
+  function labelFor(name) {
+    const hit = ((window.BP.data() || {}).imageLabels || []).find(l => l.toLowerCase() === name.trim().toLowerCase());
+    return hit || name.trim() || 'Image';
+  }
+
+  let optSource = '';   // saved with the rendering, so a reload can name the PSD
+
+  const optRecord = (file, entry, extra) => Object.assign(
+    { id: nextImageId++, file: entry.key, modified: file.lastModified, baseline: file.lastModified, extras: [] },
+    entry.image, { label: labelFor(entry.label) }, extra);
+
+  async function loadOptFile(file) {
+    const working = notice('info', 'Reading ' + file.name + '…');
+    let opt;
+    try {
+      opt = await window.OptImport.read(file);
+      if (!window.BP.ready()) await new Promise(r => document.addEventListener('bp:ready', r, { once: true }));
+    } catch (err) {
+      working.remove();
+      notice('error', err.message);
+      return;
+    }
+    working.remove();
+
+    // A reloaded rendering waiting for these images: fill them in
+    const waiting = cards().some(card => (missing.get(card) || []).some(m => opt.images.has(m.file)));
+    if (waiting) {
+      optSource = opt.source;
+      let added = 0;
+      cards().forEach(card => {
+        const stillMissing = [];
+        (missing.get(card) || []).forEach(wanted => {
+          const entry = opt.images.get(wanted.file);
+          if (!entry) { stillMissing.push(wanted); return; }
+          imagesOf(card).push(optRecord(file, entry,
+            { label: wanted.label, extras: extrasFrom(wanted), baseline: wanted.modified || file.lastModified }));
+          added++;
+        });
+        missing.set(card, stillMissing);
+        syncLocations(card);
+      });
+      renderArt();
+      renderPages();
+      notice('info-done', 'Added ' + added + ' image' + (added === 1 ? '' : 's') + ' from ' + file.name + '.');
+      reportFlags();
+      return;
+    }
+
+    // Otherwise a new proof: one option per entry
+    const hasWork = cards().some(c => imagesOf(c).length) ||
+      window.BP.serializeOptions().some(o => o.locations.length);
+    if (hasWork && !window.confirm('Replace the current proof with the options in ' + file.name + '?')) return;
+    window.BP.restoreOptions(opt.options.map(() => ({})));   // fires bp:restored → selects option 1
+    optSource = opt.source;
+    cards().forEach((card, i) => {
+      images.set(card, opt.options[i].map(key => optRecord(file, opt.images.get(key))));
+      missing.set(card, []);
+      syncLocations(card);   // one location form per image, labeled
+    });
+    select(cards()[0]);
+    notice('info-done', 'Loaded ' + opt.options.length + ' option' + (opt.options.length === 1 ? '' : 's') +
+      ' from ' + file.name + '. Delete any you don’t need in the Pages panel.');
   }
 
 
@@ -1359,23 +1446,33 @@
     const files = [...e.dataTransfer.files];
     const pdf = files.find(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
     if (pdf) loadFromPdf(pdf);
+    const opt = files.find(f => window.OptImport.accepts(f));
+    if (opt) loadOptFile(opt);
     const images = files.filter(f => window.ImageImport.accepts(f));
     if (images.length) importFiles(images);
   });
+
+  // Add images (or the folder's file picker) can pick an .opt too
+  function addPicked(files) {
+    const opt = files.find(f => window.OptImport.accepts(f));
+    if (opt) loadOptFile(opt);
+    const rest = files.filter(f => !window.OptImport.accepts(f));
+    if (rest.length) importFiles(rest);
+  }
   // With a linked folder, Add images opens the file picker in that folder
   form.querySelector('[data-add-images]').addEventListener('click', async e => {
     if (!folder.handle || !('showOpenFilePicker' in window)) return;   // normal file input
     e.preventDefault();
     try {
       const files = await window.FolderLink.pickFiles(folder.handle);
-      if (files.length) importFiles(files);
+      if (files.length) addPicked(files);
     } catch (err) {
       notice('error', 'Couldn’t open the file picker: ' + err.message);
     }
   });
 
   imageInput.addEventListener('change', () => {
-    importFiles(imageInput.files);
+    addPicked([...imageInput.files]);
     imageInput.value = '';
   });
 
@@ -1387,5 +1484,5 @@
   folderEl.hidden = !window.FolderLink.supported;   // Chrome / Edge only
 
   // For testing / devtools
-  window.ProofPage = { importFiles, loadFromPdf, setFolder, refreshFromFolder };
+  window.ProofPage = { importFiles, loadFromPdf, loadOptFile, setFolder, refreshFromFolder };
 })();
