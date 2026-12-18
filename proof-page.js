@@ -590,20 +590,33 @@
   // and the label + "Shown at" height each image adds. Measured on the
   // canvas, so the selected option must be the one being planned.
   function measureProduction() {
-    const px = v => (parseFloat(v) || 0) / PX_PER_IN;
-    const cs = getComputedStyle(art);
     const ps = getComputedStyle(page);
     const f0 = art.querySelector('.proof-image');
-    const overhead = f0 ? (f0.querySelector('.proof-image__label').offsetHeight +
-      f0.querySelector('.proof-image__scale').offsetHeight +
-      2 * (parseFloat(getComputedStyle(f0).rowGap) || 0)) / PX_PER_IN : 0;
+    const labelH = f0 ? f0.querySelector('.proof-image__label').offsetHeight : 0;
+    const scaleH = f0 ? f0.querySelector('.proof-image__scale').offsetHeight : 0;
+    const rowGap = f0 ? parseFloat(getComputedStyle(f0).rowGap) || 0 : 0;
+    // The canvas shows the proof's padding; production pages use their own
+    // (--production-pad-*, .proof-page--production .proof-page__art)
+    const padX = parseFloat(ps.getPropertyValue('--production-pad-x')) || 0.25;
+    const padTop = parseFloat(ps.getPropertyValue('--production-pad-top')) || 0.1;
+    const padBottom = parseFloat(ps.getPropertyValue('--production-pad-bottom')) || 0.25;
     return {
-      padX: px(cs.paddingLeft) + px(cs.paddingRight),
-      padY: px(cs.paddingTop) + px(cs.paddingBottom) + header.offsetHeight / PX_PER_IN,
+      padX: 2 * padX,
+      padY: padTop + padBottom + header.offsetHeight / PX_PER_IN,
       gapX: parseFloat(ps.getPropertyValue('--art-gap-x')) || 0.6,
       gapY: parseFloat(ps.getPropertyValue('--art-gap-y')) || 0.35,
-      overhead,
+      overhead: (labelH + scaleH + 2 * rowGap) / PX_PER_IN,
+      // label moved into the header: just "Shown at" and its gap
+      soloOverhead: (scaleH + rowGap) / PX_PER_IN,
     };
+  }
+
+  // A page with only this image puts its label in the header, unless it has
+  // extra labels (those are placed across the image, so they stay with it).
+  // Checked on the canvas, so the image's option must be the one selected.
+  function labelInHeader(list) {
+    return list.length === 1 &&
+      !art.querySelector('.proof-image[data-id="' + list[0].id + '"] .proof-image__extra-label');
   }
 
   // Largest scale (0–1+) at which `list` fits in w × h, laid out `dir`
@@ -624,11 +637,13 @@
   // One page with `list` alone, as large as fits (up to 100%), in the best
   // orientation and layout. Returns a page plan.
   function planAlone(list, orientations, layouts, m) {
+    const solo = labelInHeader(list);
+    if (solo) m = Object.assign({}, m, { overhead: m.soloOverhead });
     let best = null;
     orientations.forEach(o => layouts.forEach(d => {
       const [pw, ph] = PAGE_IN[o];
       const pct = pctOf(groupFit(list, d, pw - m.padX, ph - m.padY, m));
-      if (!best || pct > best.items[0].pct) best = { orientation: o, layout: d, items: list.map(image => ({ image, pct })), group: null };
+      if (!best || pct > best.items[0].pct) best = { orientation: o, layout: d, items: list.map(image => ({ image, pct })), group: null, labelInHeader: solo };
     }));
     return best;
   }
@@ -708,6 +723,13 @@
       group.dataset.layout = plan.group.layout;
       group.replaceChildren(...plan.group.items.map(place));
       children.push(group);
+    }
+    if (plan.labelInHeader) {
+      const fig = children[0];
+      const headerLabel = copy.querySelector('[data-h-label]');
+      headerLabel.textContent = fig.querySelector('.proof-image__label > .proof-image__label-text').textContent;
+      headerLabel.hidden = false;
+      fig.classList.add('proof-image--label-in-header');
     }
     copy.querySelector('.proof-page__art').replaceChildren(...children);
     return stripIds(copy);
