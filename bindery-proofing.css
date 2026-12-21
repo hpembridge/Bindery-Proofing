@@ -1898,7 +1898,8 @@ body {
   flex: 1;
   min-height: 0;
   display: flex;
-  align-items: center;
+  align-items: safe center;
+  /* if art is ever too tall, it runs down, never up into the header */
   justify-content: center;
   gap: var(--art-gap-x);
   padding: 0.35in 0.75in 0.4in;
@@ -2301,6 +2302,22 @@ body {
   padding: 0.3in 0.4in 0.35in;
   font-size: 10.5pt;
   line-height: 1.45;
+}
+
+/* Wrap is decided by proof-page.js (lockFooterWrap), not the browser, so
+   the printed page wraps exactly like the one the art was sized for */
+.proof-footer__boxes:not(.proof-footer__boxes--stacked) {
+  flex-wrap: nowrap;
+}
+
+/* One box per row */
+.proof-footer__boxes--stacked > .proof-footer__box {
+  flex-basis: 100%;
+}
+
+/* Measuring: each box at its natural width, all on one row */
+.proof-footer__boxes--measuring > .proof-footer__box {
+  flex: none;
 }
 
 .proof-footer__box {

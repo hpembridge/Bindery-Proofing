@@ -435,6 +435,27 @@
         }));
       return box;
     }));
+    lockFooterWrap();
+  }
+
+  // Footer boxes wrap to a second row when they don't fit side by side. The
+  // browser's own wrap can differ between screen and print (text measures a
+  // hair wider in print), so a near-fit that stays on one row on screen
+  // wrapped in the PDF and the art, sized for the shorter footer, pushed up
+  // into the header. Decide here instead, with some headroom, and lock it in
+  // with a class so the printed copy wraps exactly as measured.
+  const FOOTER_WRAP_HEADROOM_IN = 0.4;
+  function lockFooterWrap() {
+    footerBoxes.classList.remove('proof-footer__boxes--stacked');
+    footerBoxes.classList.add('proof-footer__boxes--measuring');
+    const boxes = [...footerBoxes.children];
+    const cs = getComputedStyle(footerBoxes);
+    const gap = parseFloat(cs.columnGap) || 0;
+    const needed = boxes.reduce((total, b) => total + b.offsetWidth, 0) + gap * Math.max(0, boxes.length - 1);
+    const room = footerBoxes.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    footerBoxes.classList.remove('proof-footer__boxes--measuring');
+    footerBoxes.classList.toggle('proof-footer__boxes--stacked',
+      boxes.length > 1 && needed > room - FOOTER_WRAP_HEADROOM_IN * PX_PER_IN);
   }
 
 
