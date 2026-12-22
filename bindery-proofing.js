@@ -9,7 +9,8 @@
 //   3. works out a material from its Name (Function suggestions, printed
 //      name) and checks sizes
 //   4. keeps one location form ("sub-form") per image on the page
-//   5. turns an option into footer content, and saves / restores options
+//   5. copies one image's specs to another (Copy specs / Paste specs)
+//   6. turns an option into footer content, and saves / restores options
 //
 // Locations: each image on the option's page (Exterior, Interior…) gets its
 // own location form with the four tables, and its own box in the footer.
@@ -184,6 +185,7 @@
     if (blank) row.removeAttribute('data-sortable-item');
     else row.setAttribute('data-sortable-item', '');
     row.querySelector('[data-drag-handle]').tabIndex = blank ? -1 : 0;
+    syncCopyButton(row.closest('[data-location]'));
   }
 
   // Exactly one blank row, at the bottom
@@ -307,6 +309,9 @@
     loc.querySelector('[data-location-file]').textContent = loc.dataset.file || '';
     loc.querySelector('[data-action="location-remove"]').hidden = !pending;
     loc.setAttribute('aria-label', loc.dataset.label || 'Specs');
+    loc.querySelector('[data-action="specs-copy"]').textContent = 'Copy specs';
+    syncCopyButton(loc);
+    loc.querySelector('[data-action="specs-paste"]').hidden = !copiedSpecs;
   }
 
   // Bring an option's location forms in line with its images (proof-page.js
@@ -364,6 +369,43 @@
     if (!locationsOf(card).length) newLocation(card);
   }
 
+
+  // ══ 5. Copy / Paste specs ═══════════════════════════════════════
+  // Copy keeps a snapshot of one location's tables; Paste puts it on any
+  // other location, in any option, as many times as needed. The target keeps
+  // its own image and label. The snapshot lasts until the next copy or a
+  // browser reload.
+
+  let copiedSpecs = null;   // { materials, inserts, decorations, others }
+
+  function specsOf(loc) {
+    const { materials, inserts, decorations, others } = serializeLocation(loc);
+    return { materials, inserts, decorations, others };
+  }
+
+  // Nothing to copy while every row is empty
+  function syncCopyButton(loc) {
+    loc.querySelector('[data-action="specs-copy"]').disabled = !hasSpecs(loc);
+  }
+
+  function copySpecs(btn) {
+    copiedSpecs = specsOf(btn.closest('[data-location]'));
+    cardsAll().flatMap(locationsOf).forEach(renderLocationHeader);   // Paste shows everywhere
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Copy specs'; }, 1500);
+  }
+
+  function pasteSpecs(loc) {
+    const same = JSON.stringify(specsOf(loc)) === JSON.stringify(copiedSpecs);
+    if (same) return;
+    if (hasSpecs(loc) && !window.confirm('Replace the specs already on ' + (loc.dataset.label || 'this form') + ' with the copied ones?')) return;
+    tables(loc).forEach(tbody => tbody.replaceChildren());
+    loc.querySelectorAll('[data-optional-section]').forEach(section => { section.hidden = true; });   // prepareLocation shows the ones with rows
+    fillLocation(loc, copiedSpecs);
+    prepareLocation(loc);
+  }
+
+
   function addOption() {
     const card = tpl('tpl-option-card');
     optionList.appendChild(card);
@@ -403,6 +445,10 @@
     if (btn) removeLocation(btn.closest('[data-location]'));
     const add = e.target.closest('[data-action="section-show"]');
     if (add) showSection(add);
+    const copy = e.target.closest('[data-action="specs-copy"]');
+    if (copy) copySpecs(copy);
+    const paste = e.target.closest('[data-action="specs-paste"]');
+    if (paste) pasteSpecs(paste.closest('[data-location]'));
   });
 
   // Typing in a row: it's no longer blank → a new empty row below
@@ -472,7 +518,7 @@
   });
 
 
-  // ══ 5. Footer content (proof-page.js renders it) ════════════════
+  // ══ 6. Footer content (proof-page.js renders it) ════════════════
   // One box per location that has specs, in page order:
   //   [{ label, material: [text], inserts: [{ heading, items }], decoration: [text], other: [text] }]
 
@@ -588,11 +634,32 @@
     }));
   }
 
+  // Saved or copied specs → rows (prepareLocation adds the empty last ones)
+  function fillLocation(loc, entry) {
+    const fill = (row, sel, value) => window.Combobox.setValue(row.querySelector(sel), value || '');
+    const add = type => newRow(loc.querySelector('[data-rows="' + type + '"]'));
+    (entry.materials || []).forEach(m => {
+      const row = add('material');
+      fill(row, '.material-row__name', m.name);
+      fill(row, '.material-row__function', m.fn);
+    });
+    (entry.inserts || []).forEach(r => {
+      const row = add('insert');
+      fill(row, '.insert-row__binding', r.binding);
+      fill(row, '.insert-row__size', r.size);
+      fill(row, '.insert-row__count', r.count);
+    });
+    [['decoration', entry.decorations], ['other', entry.others]].forEach(([type, list]) => (list || []).forEach(r => {
+      const row = add(type);
+      fill(row, '.feature-row__name', r.name);
+      row.querySelector('.feature-row__note').value = r.note || '';
+    }));
+  }
+
   // Version 6 options have locations. Version 5 options (one set of tables)
   // come back as one unlabeled location, which the first image takes over.
   function restoreOptions(options) {
     optionList.querySelectorAll('[data-option]').forEach(c => c.remove());
-    const fill = (row, sel, value) => window.Combobox.setValue(row.querySelector(sel), value || '');
 
     const cards = (options.length ? options : [{}]).map(opt => {
       const card = tpl('tpl-option-card');
@@ -602,23 +669,7 @@
 
       (opt.locations || [opt]).forEach(entry => {
         const loc = newLocation(card, entry, true);
-        const add = type => newRow(loc.querySelector('[data-rows="' + type + '"]'));
-        (entry.materials || []).forEach(m => {
-          const row = add('material');
-          fill(row, '.material-row__name', m.name);
-          fill(row, '.material-row__function', m.fn);
-        });
-        (entry.inserts || []).forEach(r => {
-          const row = add('insert');
-          fill(row, '.insert-row__binding', r.binding);
-          fill(row, '.insert-row__size', r.size);
-          fill(row, '.insert-row__count', r.count);
-        });
-        [['decoration', entry.decorations], ['other', entry.others]].forEach(([type, list]) => (list || []).forEach(r => {
-          const row = add(type);
-          fill(row, '.feature-row__name', r.name);
-          row.querySelector('.feature-row__note').value = r.note || '';
-        }));
+        fillLocation(loc, entry);
         prepareLocation(loc);   // adds the empty last rows
       });
       prepareCard(card);

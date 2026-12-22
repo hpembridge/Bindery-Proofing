@@ -254,10 +254,15 @@
               <h3 class="location-form__title" data-location-title>Specs</h3>
               <!-- Reloaded proofs only: this location's image isn't back on the page yet -->
               <p class="location-form__pending" data-location-pending hidden>Image not added: <span data-location-file>cover.psd</span></p>
-              <button type="button" class="icon-btn location-form__remove" data-action="location-remove" hidden
-                aria-label="Remove these specs" title="Remove these specs">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-              </button>
+              <div class="location-form__actions">
+                <!-- CopySpecs: disabled while every table is empty. PasteSpecs: shows on every form once something is copied -->
+                <button type="button" class="button-secondary" data-action="specs-copy" disabled>Copy specs</button>
+                <button type="button" class="button-secondary" data-action="specs-paste" hidden>Paste specs</button>
+                <button type="button" class="icon-btn location-form__remove" data-action="location-remove" hidden
+                  aria-label="Remove these specs" title="Remove these specs">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+              </div>
             </header>
             <div class="location-form__tables">
               <!-- MaterialTable: Name | Function. Name suggests materials and every Bookcloth / Rockboard entry -->
@@ -791,10 +796,15 @@
         <h3 class="location-form__title" data-location-title>Specs</h3>
         <!-- Reloaded proofs only: this location's image isn't back on the page yet -->
         <p class="location-form__pending" data-location-pending hidden>Image not added: <span data-location-file>cover.psd</span></p>
-        <button type="button" class="icon-btn location-form__remove" data-action="location-remove" hidden
-          aria-label="Remove these specs" title="Remove these specs">
-          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-        </button>
+        <div class="location-form__actions">
+          <!-- CopySpecs: disabled while every table is empty. PasteSpecs: shows on every form once something is copied -->
+          <button type="button" class="button-secondary" data-action="specs-copy" disabled>Copy specs</button>
+          <button type="button" class="button-secondary" data-action="specs-paste" hidden>Paste specs</button>
+          <button type="button" class="icon-btn location-form__remove" data-action="location-remove" hidden
+            aria-label="Remove these specs" title="Remove these specs">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
       </header>
       <div class="location-form__tables">
         <!-- MaterialTable: Name | Function. Name suggests materials and every Bookcloth / Rockboard entry -->
@@ -935,6 +945,8 @@
           cleared of every value is removed when focus leaves it
         – Material Name = materials + Detail List entries in one list; the pick
           decides Function suggestions and the printed (customer-facing) name
+    • Copy / Paste specs (copySpecs, pasteSpecs) → a copiedSpecs field on the editor (one location's
+        spec tables); paste swaps the target location's tables for it
     • Footer boxes (BP.footerFor → renderFooter) → a pure function of the option (one box per location)
     • Page color (setPageColor in proof-page.js) → pageColor + pageColorEnd fields on the proof
                                             (end empty = solid); inks (black/white) and the contrast

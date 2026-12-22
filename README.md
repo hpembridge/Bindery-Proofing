@@ -110,6 +110,7 @@ One **location form** per image on the page, in the same order as the images, ti
 - With no images, there's one form titled **Specs** (its footer box has no label). The first image added takes it over, so specs typed before the art arrives are kept.
 - Renaming an image renames its form and footer box. Dragging images reorders the forms and boxes.
 - Removing an image removes its form and specs.
+- **Copy specs** (top of each form; grayed out while the form is empty) copies all four tables. **Paste specs** then shows on every form, in every option, and can be used as many times as you like. It replaces that form's specs (asking first if it has any) and leaves its image and label alone. The copy lasts until the next one or a browser reload. To swap artwork: copy the specs, remove the old image, add the new one, paste.
 
 Each table always has one empty row at the bottom: start typing in it and a new empty row appears below. Clear every field in a row and it disappears when you leave it. There are no Add or Remove buttons. Drag a row's grip to reorder.
 
