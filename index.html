@@ -246,6 +246,18 @@
            One LocationForm per image on the page, in image order. With no images
            there's a single unlabeled one; the first image added takes it over. -->
       <section class="option-card" data-option>
+        <!-- MenuSize: one per option, for check presenters. Prints in the option's first footer box.
+             Suggests 4.25 x 9 but takes anything; text that isn't a size gets a warning and prints as typed.
+             bindery-proofing.js gives the label, input and warning matching ids. -->
+        <div class="job-details__field option-card__menu-size">
+          <label class="job-details__label" data-menu-size-label>Menu Size (for check presenters)</label>
+          <div class="combobox" data-combobox data-freeform data-source="menuSizes" data-menu-size>
+            <input class="field combobox__input" name="menuSize" type="text" placeholder="e.g. 4.25 x 9"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" />
+            <ul class="combobox__listbox" role="listbox" hidden></ul>
+          </div>
+          <p class="field-warning" data-menu-size-warning role="status" hidden>This doesn’t look like a size (e.g. 4.25 x 9). It will print as typed.</p>
+        </div>
         <div class="option-card__locations" data-locations>
           <!-- ──── LocationForm (same structure as #tpl-location-form) ──── -->
           <section class="location-form" data-location>
@@ -744,7 +756,7 @@
     </section>
   </template>
 
-  <!-- FooterSection: Material / Inserts / Decoration / Other -->
+  <!-- FooterSection: Size (first box only) / Material / Inserts / Decoration / Other -->
   <template id="tpl-footer-section">
     <section class="proof-footer__section">
       <h4 class="proof-footer__label">Material</h4>
@@ -783,6 +795,18 @@
   <!-- OptionCard: its LocationForms are added from #tpl-location-form (bindery-proofing.js) -->
   <template id="tpl-option-card">
     <section class="option-card" data-option>
+      <!-- MenuSize: one per option, for check presenters. Prints in the option's first footer box.
+           Suggests 4.25 x 9 but takes anything; text that isn't a size gets a warning and prints as typed.
+           bindery-proofing.js gives the label, input and warning matching ids. -->
+      <div class="job-details__field option-card__menu-size">
+        <label class="job-details__label" data-menu-size-label>Menu Size (for check presenters)</label>
+        <div class="combobox" data-combobox data-freeform data-source="menuSizes" data-menu-size>
+          <input class="field combobox__input" name="menuSize" type="text" placeholder="e.g. 4.25 x 9"
+            role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" />
+          <ul class="combobox__listbox" role="listbox" hidden></ul>
+        </div>
+        <p class="field-warning" data-menu-size-warning role="status" hidden>This doesn’t look like a size (e.g. 4.25 x 9). It will print as typed.</p>
+      </div>
       <div class="option-card__locations" data-locations></div>
     </section>
   </template>
@@ -928,7 +952,8 @@
     ProofFooter       → footer.proof-footer + #tpl-footer-box (one per location) / #tpl-footer-section / #tpl-footer-item
                                                      → .proof-footer, .proof-footer__box
     EditDrawer        → aside#edit-drawer (holds every OptionCard; only the selected one shows) → .edit-drawer
-    OptionCard        → section.option-card / #tpl-option-card (one LocationForm per image) → .option-card
+    OptionCard        → section.option-card / #tpl-option-card (MenuSize + one LocationForm per image) → .option-card
+    MenuSize          → div.option-card__menu-size (inside OptionCard) → .option-card__menu-size, .field-warning
     LocationForm      → section.location-form / #tpl-location-form (header + four SpecTables) → .location-form
     SpecTable         → section.spec-table > table.spec-table__grid → .spec-table, .spec-cell
     MaterialRow / InsertRow / FeatureRow / Combobox / DragHandle
@@ -945,6 +970,8 @@
           cleared of every value is removed when focus leaves it
         – Material Name = materials + Detail List entries in one list; the pick
           decides Function suggestions and the printed (customer-facing) name
+    • Menu size per option (commitMenuSize) → a menuSize field on each option; the size check is a
+                                            warning, not a validator that blocks saving
     • Copy / Paste specs (copySpecs, pasteSpecs) → a copiedSpecs field on the editor (one location's
         spec tables); paste swaps the target location's tables for it
     • Footer boxes (BP.footerFor → renderFooter) → a pure function of the option (one box per location)

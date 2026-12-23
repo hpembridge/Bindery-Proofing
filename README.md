@@ -112,6 +112,8 @@ One **location form** per image on the page, in the same order as the images, ti
 - Removing an image removes its form and specs.
 - **Copy specs** (top of each form; grayed out while the form is empty) copies all four tables. **Paste specs** then shows on every form, in every option, and can be used as many times as you like. It replaces that form's specs (asking first if it has any) and leaves its image and label alone. The copy lasts until the next one or a browser reload. To swap artwork: copy the specs, remove the old image, add the new one, paste.
 
+**Menu Size** (above the location forms, for check presenters) is one field per option. It prints as "Size", the first column of the option's first footer box (Front, Exterior…), and moves if the images are reordered. It suggests 4.25 x 9 and accepts anything: a size is formatted when you leave the field, and text that isn't a size gets a warning but still prints as typed. It isn't part of **Copy specs**.
+
 Each table always has one empty row at the bottom: start typing in it and a new empty row appears below. Clear every field in a row and it disappears when you leave it. There are no Add or Remove buttons. Drag a row's grip to reorder.
 
 | Table | Columns | Prints as |
@@ -174,7 +176,7 @@ A toast at the bottom of the window shows where the lists came from. It fades ou
 
 ## Reloading a saved proof
 
-Like the MCS, **Save Proof** writes the proof's data into the PDF as tiny white text on the first page, between `%%BP%%` marks. That covers the job fields, page color, and every option's orientation, image layout and location forms (each with its label, image file name and tables). PDFs saved before specs were split by image come back with one **Specs** form per option, which the first image takes over. PDFs saved with an earlier editor reload their job details and images, but not their specs; a message says so.
+Like the MCS, **Save Proof** writes the proof's data into the PDF as tiny white text on the first page, between `%%BP%%` marks. That covers the job fields, page color, and every option's orientation, image layout, menu size and location forms (each with its label, image file name and tables). PDFs saved before specs were split by image come back with one **Specs** form per option, which the first image takes over. PDFs saved with an earlier editor reload their job details and images, but not their specs; a message says so.
 
 Location forms come back before their images do. Until an image is back on the page, its form shows "Image not added: cover.psd" and a ✕ to remove it; its specs still print. When the image comes back (from the linked folder, or dropped in by hand), the form is matched to it by file name. **Drop that PDF anywhere on the tool** to reload it. The PDF is read with pdf.js, the same version the MCS loads from cdnjs. If you already have work open, it asks before replacing it.
 

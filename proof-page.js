@@ -399,7 +399,7 @@
     return li;
   }
 
-  const FOOTER_SECTIONS = [['material', 'Material'], ['inserts', 'Inserts'], ['decoration', 'Decoration'], ['other', 'Other']];
+  const FOOTER_SECTIONS = [['menuSize', 'Size'], ['material', 'Material'], ['inserts', 'Inserts'], ['decoration', 'Decoration'], ['other', 'Other']];
 
   function renderFooter() {
     const job = readJob();
@@ -417,8 +417,8 @@
     chip.textContent = 'Option ' + (index + 1);
     chip.hidden = all.length < 2;
 
-    // One box per location (EXTERIOR, INTERIOR…) with its Material / Inserts /
-    // Decoration / Other columns; empty columns and boxes are left out
+    // One box per location (EXTERIOR, INTERIOR…) with its Size (first
+    // box only) / Material / Inserts / Decoration / Other columns; empty columns and boxes are left out
     footerBoxes.replaceChildren(...window.BP.footerFor(selected).map(content => {
       const box = tpl('tpl-footer-box');
       const label = box.querySelector('.proof-footer__box-label');
@@ -517,7 +517,7 @@
     drawer.hidden = false;
     fitStage();
     render();
-    const first = selected.querySelector('input:not([disabled])');
+    const first = selected.querySelector('[data-locations] input:not([disabled])');
     if (first) first.focus({ preventScroll: true });
   }
 
@@ -818,7 +818,7 @@
   // can say which files to drop back in.
 
   const MARK = '%%BP%%';
-  const STATE_VERSION = 8;   // 2: images { label, file } + folder; 3: + modified date; 5: spec tables (Name | Function, Note); 6: tables per location; 7: + extra labels; 8: page color (was theme: light | dark)
+  const STATE_VERSION = 9;   // 2: images { label, file } + folder; 3: + modified date; 5: spec tables (Name | Function, Note); 6: tables per location; 7: + extra labels; 8: page color (was theme: light | dark); 9: + menu size per option
 
   function captureState() {
     const job = readJob();
@@ -877,7 +877,7 @@
       const state = decodeState(m[1]);
       // Anything entered? (every table always has an empty row, so look at the data)
       const hasWork = cards().some(c => imagesOf(c).length) ||
-        window.BP.serializeOptions().some(o => o.locations.length);
+        window.BP.serializeOptions().some(o => o.menuSize || o.locations.length);
       if (hasWork && !window.confirm('Replace the current proof with ' + file.name + '?')) return;
       if (!window.BP.ready()) await new Promise(r => document.addEventListener('bp:ready', r, { once: true }));
       restoreState(state, file.name);
@@ -1003,7 +1003,7 @@
 
     // Otherwise a new proof: one option per entry
     const hasWork = cards().some(c => imagesOf(c).length) ||
-      window.BP.serializeOptions().some(o => o.locations.length);
+      window.BP.serializeOptions().some(o => o.menuSize || o.locations.length);
     if (hasWork && !window.confirm('Replace the current proof with the options in ' + file.name + '?')) return;
     window.BP.restoreOptions(opt.options.map(() => ({})));   // fires bp:restored → selects option 1
     optSource = opt.source;

@@ -88,12 +88,16 @@
     return options;
   }
 
+  const MENU_SIZES = [{ w: 4.25, h: 9 }];   // Menu Size suggestions (check presenters)
+  const inchMarks = () => !!(DATA && DATA.settings.inchMarks);
+
   const bindingOf = row => DATA.bindingTypes.find(b => b.name === comboValue(row, '.insert-row__binding')) || null;
 
   window.Combobox.optionsFor = function (el) {
     // Saved in this browser — available even before the sheet loads
     if (el.dataset.source === 'savedManagementGroup') return window.SavedSuggestions.list('managementGroup').map(value => ({ value }));
     if (el.dataset.source === 'savedCustomer') return window.SavedSuggestions.list('customer').map(value => ({ value }));
+    if (el.dataset.source === 'menuSizes') return MENU_SIZES.map(size => ({ value: window.SizeFormat.format(size, inchMarks()) }));
     if (!DATA) return [];
     const row = el.closest('[data-row]');
 
@@ -235,6 +239,34 @@
     window.Combobox.setValue(el, result.text);
   }
 
+  // Menu Size: a size is formatted; anything else is kept as typed, with a warning
+  function commitMenuSize(card) {
+    const el = card.querySelector('[data-menu-size]');
+    const typed = valueOf(el, 'input');
+    const result = window.SizeFormat.parse(typed, { inchMarks: inchMarks() });
+    window.Combobox.setValue(el, result.ok ? result.text : typed);
+    showMenuSizeWarning(card, !!typed && !result.ok);
+  }
+
+  function showMenuSizeWarning(card, show) {
+    card.querySelector('[data-menu-size] input').classList.toggle('field--warning', show);
+    card.querySelector('[data-menu-size-warning]').hidden = !show;
+  }
+
+  // Label, input and warning need ids that are unique per option
+  let menuSizeUid = 0;
+  function prepareMenuSize(card) {
+    const id = 'menu-size-' + (++menuSizeUid);
+    const input = card.querySelector('[data-menu-size] input');
+    const warning = card.querySelector('[data-menu-size-warning]');
+    input.id = id;
+    warning.id = id + '-warning';
+    input.setAttribute('aria-describedby', warning.id);
+    card.querySelector('[data-menu-size-label]').htmlFor = id;
+    window.Combobox.setup(card.querySelector('[data-menu-size]'));
+    commitMenuSize(card);
+  }
+
 
   // ══ Options ═════════════════════════════════════════════════════
 
@@ -273,6 +305,7 @@
   }
 
   function prepareCard(card) {
+    prepareMenuSize(card);
     if (!locationsOf(card).length) newLocation(card);
     locationsOf(card).forEach(prepareLocation);
   }
@@ -510,6 +543,20 @@
     focusNext(row, e.target.querySelector('input'));
   });
 
+  // Menu Size: checked when you leave it, press Enter or pick the suggestion
+  form.addEventListener('input', e => {
+    if (e.target.closest('[data-menu-size]')) showMenuSizeWarning(e.target.closest('[data-option]'), false);
+  });
+  form.addEventListener('focusout', e => {
+    if (e.target.closest('[data-menu-size]')) commitMenuSize(e.target.closest('[data-option]'));
+  });
+  form.addEventListener('combobox:enter', e => {
+    if (!e.target.matches('[data-menu-size]')) return;
+    window.Combobox.setValue(e.target, e.detail.value);
+    window.Combobox.reset(e.target, true);   // keep the text, close the list
+    commitMenuSize(e.target.closest('[data-option]'));
+  });
+
   // Dragging rows: the blank row stays at the bottom
   form.addEventListener('sortable:change', e => {
     const tbody = e.target.closest('[data-rows]');
@@ -520,7 +567,9 @@
 
   // ══ 6. Footer content (proof-page.js renders it) ════════════════
   // One box per location that has specs, in page order:
-  //   [{ label, material: [text], inserts: [{ heading, items }], decoration: [text], other: [text] }]
+  // The option's menu size goes in the first location's box, whichever that is,
+  // even when it has no other specs.
+  //   [{ label, menuSize: [text], material: [text], inserts: [{ heading, items }], decoration: [text], other: [text] }]
 
   const isNumber = v => /^\d+$/.test(v);
 
@@ -546,13 +595,15 @@
   const filledRows = (loc, type) => rowsOf(loc.querySelector('[data-rows="' + type + '"]')).filter(r => !isBlank(r));
 
   function footerFor(card) {
-    return locationsOf(card).map(boxFor)
-      .filter(box => box.material.length || box.inserts.length || box.decoration.length || box.other.length);
+    const boxes = locationsOf(card).map(boxFor);
+    const menuSize = valueOf(card, '[data-menu-size] input');
+    if (menuSize) boxes[0].menuSize.push(menuSize);
+    return boxes.filter(box => box.menuSize.length || box.material.length || box.inserts.length || box.decoration.length || box.other.length);
   }
 
   function boxFor(loc) {
     const filled = type => filledRows(loc, type);
-    const box = { label: loc.dataset.label || '', material: [], inserts: [], decoration: [], other: [] };
+    const box = { label: loc.dataset.label || '', menuSize: [], material: [], inserts: [], decoration: [], other: [] };
 
     // Material: "Full Wrap: Majilite (#50)"
     filled('material').forEach(row => {
@@ -606,7 +657,7 @@
 
   // ══ Save / restore (embedded in the PDF by proof-page.js) ═══════
 
-  // Option: { orientation, layout, locations: [{ label, file, materials, inserts, decorations, others }] }
+  // Option: { orientation, layout, menuSize, locations: [{ label, file, materials, inserts, decorations, others }] }
   function serializeLocation(loc) {
     const filled = type => filledRows(loc, type);
     return {
@@ -630,6 +681,7 @@
     return cardsAll().map(card => ({
       orientation: card.dataset.orientation || 'landscape',
       layout: card.dataset.layout || 'row',
+      menuSize: valueOf(card, '[data-menu-size] input'),
       locations: locationsOf(card).filter(l => l.dataset.file || hasSpecs(l)).map(serializeLocation),
     }));
   }
@@ -665,6 +717,7 @@
       const card = tpl('tpl-option-card');
       if (opt.orientation === 'portrait') card.dataset.orientation = 'portrait';
       if (opt.layout === 'column') card.dataset.layout = 'column';
+      card.querySelector('[data-menu-size] input').value = opt.menuSize || '';   // prepareCard checks it
       optionList.appendChild(card);
 
       (opt.locations || [opt]).forEach(entry => {
