@@ -741,7 +741,7 @@
   </template>
 
   <!-- ProductionGroup (Save Production Art only): holds the images after the first,
-       side by side or stacked (data-layout: row | column), scaled together into the
+       side by side or stacked (data-layout: row | column), at 100% in the
        space the first image leaves -->
   <template id="tpl-production-group">
     <div class="proof-page__art-group" data-layout="row"></div>
@@ -988,11 +988,11 @@
     • Drag & drop reorder (sortable.js)   → Angular CDK drag-drop
     • Saved Mgmt Group / Property names   → localStorage via saved-suggestions.js
     • Save Proof (window.print, @page 17in 11in; named @page portrait for 11 x 17 pages) → same approach as the MCS
-    • Save Production Art (saveProductionArt / planProduction in proof-page.js) → same print approach, one page per
+    • Save Production Art (saveProductionArt / planProduction in proof-page.js) → same print approach, one or more pages per
         option (.proof-page--production: header + labeled images, no footer, always white). The layout is a pure function:
-        all images at 100% on one page if they fit; otherwise the first image at 100% (or as large as fits)
-        and the rest scaled together into the space left (#tpl-production-group), in whichever of
-        17 x 11 / 11 x 17 fits best. If the rest would print under 80%, they get a second page instead.
+        images share a page only if they all fit on it at 100% (17 x 11 or 11 x 17; #tpl-production-group holds
+        the rest when they sit beside or below the first). Otherwise the next image starts a new page. An image
+        too big for a page of its own prints as large as fits.
         A scaled-down first image gets .proof-image__scale--reduced (bold, yellow highlight).
     • Save split button menu (open/close, Escape, outside click) → a menu component (e.g. CDK Menu)
     • Page orientation per option (data-orientation on the option card) → an orientation field on each option

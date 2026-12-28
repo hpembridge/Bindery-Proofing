@@ -591,20 +591,16 @@
 
 
   // ══ Save Production Art ══════════════════════════════════════════
-  // One page per option that has images: the running header and the labeled
-  // images, no footer, no polish (flat art at true size), always on white. Each option's page:
-  //   1. every image at 100% on one page, if they fit (17 x 11 or 11 x 17,
-  //      side by side or stacked)
-  //   2. otherwise the first image at 100% (or as large as fits the art area),
-  //      and the rest scaled together, as large as possible, into the space
-  //      it leaves (beside it or below it, side by side or stacked)
-  //   3. if the rest would print below MIN_SHARED_PCT that way, they go on a
-  //      second page instead, as large as fits
-  // Orientation is picked per page: whichever fits the first image larger,
-  // then the rest larger. Ties keep the option's own orientation and layout.
+  // One or more pages per option that has images: the running header and the labeled
+  // images, no footer, no polish (flat art at true size), always on white.
+  //   • Images share a page ONLY if they all fit on it at 100% (17 x 11 or
+  //     11 x 17); otherwise the next image starts a new page
+  //   • An image is only ever scaled down when it's alone on its page and too
+  //     big for it, and then it prints as large as fits
+  // Orientation is picked per page: whichever fits the art larger. Ties keep
+  // the option's own orientation and layout.
   // Nothing about the proof changes: no data embed, flags stay as they are.
 
-  const MIN_SHARED_PCT = 80;
   const other = (value, a, b) => (value === a ? b : a);
 
   // The art area of a production page (no footer) in inches, plus the gaps
@@ -669,46 +665,51 @@
     return best;
   }
 
-  // → one or two page plans: { orientation, layout, items: [{ image, pct }],
-  //   group: { layout, items } | null }
-  function planProduction(card, m) {
-    const list = imagesOf(card);
-    const orientations = [orientationOf(card), other(orientationOf(card), 'landscape', 'portrait')];
-    const layouts = [layoutOf(card), other(layoutOf(card), 'row', 'column')];
-
-    // 1. Everything at 100% on one page
+  // One page with all of `list` at 100%, or null if they can't all fit.
+  // Tries every image side by side or stacked, then (three or more images)
+  // the first image with the rest grouped beside it or below it.
+  function planShared(list, orientations, layouts, m) {
     const all = planAlone(list, orientations, layouts, m);
-    if (all.items[0].pct === 100 || list.length === 1) return [all];
+    if (all.items[0].pct === 100) return all;
+    if (list.length < 3) return null;
 
-    // 2. First at 100% (or as large as fits); the rest in the space left
     const [first, ...rest] = list;
-    let best = null;
-    orientations.forEach(o => {
+    const full = image => ({ image, pct: 100 });
+    for (const o of orientations) {
       const [pw, ph] = PAGE_IN[o];
       const w = pw - m.padX, h = ph - m.padY;
-      const firstFit = Math.min(1, groupFit([first], 'row', w, h, m));
-      const firstPct = pctOf(firstFit);
-      const fw = first.widthIn * firstPct / 100;
-      const fh = first.heightIn * firstPct / 100 + m.overhead;
-      layouts.forEach(d => {
-        // Beside the first image (row) or below it (column)
-        const leftW = d === 'row' ? w - fw - m.gapX : w;
-        const leftH = d === 'row' ? h : h - fh - m.gapY;
-        layouts.forEach(gd => {
-          const restPct = pctOf(groupFit(rest, gd, leftW, leftH, m));
-          if (!best || firstPct > best.firstPct || (firstPct === best.firstPct && restPct > best.restPct)) {
-            best = { firstPct, restPct, plan: {
-              orientation: o, layout: d, items: [{ image: first, pct: firstPct }],
-              group: { layout: gd, items: rest.map(image => ({ image, pct: restPct })) },
-            } };
-          }
-        });
-      });
-    });
-    if (best.restPct >= MIN_SHARED_PCT) return [best.plan];
+      if (groupFit([first], 'row', w, h, m) < 1) continue;
+      for (const d of layouts) {
+        // Space left beside the first image (row) or below it (column)
+        const leftW = d === 'row' ? w - first.widthIn - m.gapX : w;
+        const leftH = d === 'row' ? h : h - first.heightIn - m.overhead - m.gapY;
+        const gd = layouts.find(l => groupFit(rest, l, leftW, leftH, m) >= 1);
+        if (gd) return { orientation: o, layout: d, items: [full(first)], group: { layout: gd, items: rest.map(full) } };
+      }
+    }
+    return null;
+  }
 
-    // 3. Too small beside the first: the first alone, then the rest on their own page
-    return [planAlone([first], orientations, layouts, m), planAlone(rest, orientations, layouts, m)];
+  // → one page plan per page: { orientation, layout, items: [{ image, pct }],
+  //   group: { layout, items } | null }
+  // Goes through the images in order: each joins the page before it only if
+  // everything on that page still prints at 100%; otherwise it starts a new page.
+  function planProduction(card, m) {
+    const orientations = [orientationOf(card), other(orientationOf(card), 'landscape', 'portrait')];
+    const layouts = [layoutOf(card), other(layoutOf(card), 'row', 'column')];
+    const plans = [];
+    let onPage = [];
+    imagesOf(card).forEach(image => {
+      const shared = onPage.length ? planShared([...onPage, image], orientations, layouts, m) : null;
+      if (shared) {
+        onPage.push(image);
+        plans[plans.length - 1] = shared;
+      } else {
+        onPage = [image];
+        plans.push(planAlone(onPage, orientations, layouts, m));
+      }
+    });
+    return plans;
   }
 
   // A production page from a plan, copied from the canvas (which is showing

@@ -1947,7 +1947,7 @@ body {
   justify-content: flex-start;
 }
 
-/* ProductionGroup: the images after the first, scaled together into the
+/* ProductionGroup: the images after the first, at 100% in the
    space the first one leaves (proof-page.js sets data-layout) */
 .proof-page__art-group {
   flex: none;
