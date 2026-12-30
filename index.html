@@ -122,7 +122,8 @@
         </div>
         <div class="job-details__field job-details__field--wide">
           <label class="job-details__label" for="job-description">Job Name</label>
-          <input class="field" id="job-description" name="jobDescription" type="text" />
+          <input class="field" id="job-description" name="jobDescription" type="text"
+            aria-describedby="file-name-warning" />
         </div>
         <!-- SaveSplitButton: Save Proof (main), or Save Production Art from the menu.
              The menu opens below; Escape or a click outside closes it (proof-page.js) -->
@@ -141,6 +142,10 @@
           </ul>
         </div>
         <!-- /SaveSplitButton -->
+        <!-- FileNameWarning: the job number + name make a long PDF file name (limit in proof-page.js) -->
+        <p class="field-warning job-details__warning" id="file-name-warning" role="status" hidden>
+          The PDF’s file name will be <span data-file-name-length>81</span> characters. Shorten the job name to keep it to <span data-file-name-max>80</span>, or the file may not save or open in some folders.
+        </p>
       </section>
 
       <div class="canvas__toolbar">
@@ -974,6 +979,8 @@
                                             warning, not a validator that blocks saving
     • Copy / Paste specs (copySpecs, pasteSpecs) → a copiedSpecs field on the editor (one location's
         spec tables); paste swaps the target location's tables for it
+    • File name length (renderFileNameWarning) → derived from job number + name; a warning, not a
+                                            validator that blocks saving
     • Footer boxes (BP.footerFor → renderFooter) → a pure function of the option (one box per location)
     • Page color (setPageColor in proof-page.js) → pageColor + pageColorEnd fields on the proof
                                             (end empty = solid); inks (black/white) and the contrast

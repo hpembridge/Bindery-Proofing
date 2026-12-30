@@ -417,6 +417,8 @@
     chip.textContent = 'Option ' + (index + 1);
     chip.hidden = all.length < 2;
 
+    renderFileNameWarning();
+
     // One box per location (EXTERIOR, INTERIOR…) with its Size (first
     // box only) / Material / Inserts / Decoration / Other columns; empty columns and boxes are left out
     footerBoxes.replaceChildren(...window.BP.footerFor(selected).map(content => {
@@ -552,7 +554,7 @@
     pages.forEach(p => { p.querySelector('[data-state-embed]').textContent = ''; });
     if (pages[0]) pages[0].querySelector('[data-state-embed]').textContent = MARK + encodeState(captureState()) + MARK;
     resetBaselines();   // the saved dates are the new "last seen"
-    await printAll(pages, 'Rendering');
+    await printAll(pages, '');
   }
 
   function stripIds(copy) {
@@ -561,9 +563,32 @@
     return copy;
   }
 
+  // Longest PDF file name before the job fields show a warning. A single name
+  // can be 255 characters, but Windows limits the whole path (folders + name)
+  // to 260, and the job's folder repeats the job number + name. At 80, the
+  // file and job folder take up to 145, leaving about 115 for the other folders
+  // (the longest of 7 sample server paths used 88).
+  const MAX_FILE_NAME = 80;
+
+  function renderFileNameWarning() {
+    const length = (pdfName('_Production') + '.pdf').length;   // the longer of the two saves
+    const show = length > MAX_FILE_NAME;
+    const warning = document.getElementById('file-name-warning');
+    warning.querySelector('[data-file-name-length]').textContent = length;
+    warning.querySelector('[data-file-name-max]').textContent = MAX_FILE_NAME;
+    warning.hidden = !show;
+    document.getElementById('job-description').classList.toggle('field--warning', show);
+  }
+
   // Shared by both saves: put the pages in #print-pages, swap in print-sized
   // art, then open the print dialog. The PDF's file name is
-  // "<job number> <suffix>".
+  // "<job number> <job name><suffix>".
+  function pdfName(suffix) {
+    const job = [val(form, '#job-number'), val(form, '#job-description')].filter(Boolean).join(' ');
+    // Characters that aren't allowed in file names become dashes
+    return (job.replace(/[\\/:*?"<>|]+/g, '-') || 'Proof') + suffix;
+  }
+
   async function printAll(pages, suffix) {
     const printPages = document.getElementById('print-pages');
     printPages.replaceChildren(...pages);
@@ -576,9 +601,8 @@
     // Make sure every image is ready before the dialog opens
     await Promise.all([...printPages.querySelectorAll('img')].map(img => img.decode().catch(() => {})));
 
-    const job = val(form, '#job-number');
     const originalTitle = document.title;
-    document.title = (job ? job + ' ' : '') + suffix;   // = the PDF's file name
+    document.title = pdfName(suffix);   // = the PDF's file name
     document.body.classList.add('is-printing');
     window.addEventListener('afterprint', function cleanup() {
       window.removeEventListener('afterprint', cleanup);
@@ -785,7 +809,7 @@
     });
     select(current);
     measureFrames(pages);
-    await printAll(pages, 'Production Art');
+    await printAll(pages, '_Production');
   }
 
 

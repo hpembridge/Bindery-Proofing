@@ -1104,6 +1104,11 @@ body {
   height: var(--field-height);
 }
 
+/* File name too long: its own line under the fields, so they stay lined up */
+.job-details__warning {
+  flex: 1 0 100%;
+}
+
 .job-details__label {
   font-size: var(--text-xs);
   font-weight: 500;
